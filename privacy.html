@@ -54,7 +54,7 @@
     <a href="./" class="studies-back reveal">&larr; Back to PhonePact</a>
     <p class="studies-hero__label reveal stagger-1">Legal</p>
     <h1 class="studies-hero__title reveal stagger-2">Privacy Policy</h1>
-    <p class="updated reveal stagger-3">Last updated: 8 October 2026</p>
+    <p class="updated reveal stagger-3">Last updated: 16 October 2026</p>
   </div>
 </section>
 
@@ -66,11 +66,11 @@
     <p class="lede"><strong>The short version.</strong> PhonePact helps you use your phone less with support
     from circles you choose. We deliberately keep server collection narrow and never sell personal information.
     A shared check-in contains a coarse duration (for example, &ldquo;reached 2h today&rdquo;), the member and phone
-    that recorded it, its time, and any short note the member deliberately adds. Your circles never receive
+    that recorded it, its time, and any short note the member deliberately adds. PhonePact does not automatically share
     your app list, exact per-app activity, selected websites, browsing history, private Insights reports, or
-    owner-only daily history. On iPhone, up to a year of your daily totals (a date and a number of minutes, nothing
-    about which apps) is kept in an owner-only part of your account, so your history survives a reinstall or a new
-    phone. You can ask us to access or delete data we control.</p>
+    owner-only daily history with circles; members can read details you choose to write in shared text.
+    In updated iPhone/Android versions, an owner-only yearly history in your account can restore saved daily
+    totals after a reinstall or on a new phone: dates and minutes, without app details. You can ask us to access or delete data we control.</p>
 
     <p>This Privacy Policy explains how <strong>PhonePact LLC</strong> (&ldquo;PhonePact,&rdquo; &ldquo;we,&rdquo;
     &ldquo;us,&rdquo; or &ldquo;our&rdquo;) handles information when you use the PhonePact mobile application, the
@@ -116,11 +116,16 @@
       <li><strong>Pact and change-request data</strong> &mdash; pact points, which eligible circle members you ask,
       reasons or notes you provide, responses, timestamps, and request status. App-selection identities are not
       included in a what-counts request.</li>
-      <li><strong>What Counts changes</strong> &mdash; when you remove apps, categories, or websites from what counts
-      toward your pact, the reason you write (at least 20 characters), your name, the phone&rsquo;s short label, and
-      the number of selected items before and after are posted to every circle you are in and sent to their members
-      as a notification. No approval is involved. Which apps, categories, or websites you chose never leaves your
-      phone.</li>
+      <li><strong>What Counts changes</strong> &mdash; in updated iPhone/Android versions, when you remove items from what
+      counts toward your pact, your member-written reason (20 to 280 characters after safety filtering), your name,
+      the phone&rsquo;s short label, and the selected-item counts before and after are posted to every circle you
+      belong to when the server records the change, up to ten circles. The counts can stay the same or increase
+      when a removal is combined with additions. These new removals do not require approval; older versions and
+      already-pending requests can still use the approval flow. The room row expires after 24 hours, with physical
+      deletion on a later successful server sweep as described in Section 4. PhonePact also attempts to send the
+      reason and the same context to eligible members by push; delivery is best effort and can
+      fail. No app, category, website, or selection identity is automatically included; the reason is free text,
+      so any details you type into it are shared too.</li>
       <li><strong>Pacts in rooms</strong> &mdash; when you start or sign a pact in a circle&rsquo;s room: its terms
       (kind, title, rule, length, start, and consequence), your name, the goal you set, the signature you sign it
       with, when you signed, the days you are held to it, any day you left, the breaks recorded for you with any note
@@ -140,7 +145,9 @@
       or display names, circle names, phone labels, Room/private messages, optional check-in notes, and reasons for
       pact or What Counts requests for blocked safety terms or patterns. This is rule-based processing, not AI
       analysis or advertising profiling, and it can make mistakes. Depending on the field, blocked required text is
-      rejected or sanitized; blocked optional notes or reasons can be omitted while the underlying action continues.</li>
+      rejected or sanitized; blocked optional notes or reasons can be omitted while the underlying action continues.
+      For new What Counts removal announcements, a blocked or too-short required reason must be corrected before
+      the announcement can be recorded.</li>
     </ul>
 
     <h3>Screen-usage and check-in information</h3>
@@ -149,27 +156,37 @@
     device or selected apps, categories, and websites. On Android, Usage Access lets you choose the whole phone or
     individual launchable apps in an on-device picker. Home can show a private &ldquo;Where it went&rdquo; summary of
     up to ten selected apps used for at least one minute that day.</p>
-    <p><strong>App/package identities, selection tokens, exact per-app activity, website identities, and raw usage
-    events are not sent to PhonePact&rsquo;s servers or to your circles.</strong> PhonePact sends owner-only aggregate
+    <p><strong>PhonePact does not upload automatically collected app/package identities, selection tokens, exact
+    per-app activity, website identities, or raw usage events to its servers or your circles.</strong> This does
+    not prevent you from including app or other personal details in a reason, note, or message you choose to share. PhonePact sends owner-only aggregate
     totals and coarse events needed to keep and back up your daily history and operate shared check-ins. A qualifying shared
     check-in contains the account and circle identifiers, the measuring phone&rsquo;s ID and short label, the event
     time, a duration threshold, and an optional note. Subject to synchronization and stale/replay suppression, a
     phone can create one at its pact point and at later 30-minute crossings through 1,410 minutes (23h 30m) of
     measured use. At the smallest 30-minute pact point, that is as many as 47 potential shared check-ins in a day.
     The private pre-check-in Moment/Talk First prompt is limited to the pact point and six later crossings; that
-    prompt limit does not limit the shared check-in ladder. Each registered phone has its own pact and up to seven
-    recent recorded dates of aggregate totals in an owner-only Firebase device record. Some older accounts may also
+    prompt limit does not limit the shared check-in ladder. Each registered phone has its own pact and an owner-only
+    Firebase device record: the apps normally save seven recent recorded dates of aggregate totals there, while
+    the iPhone relay can retain up to 14. Some older accounts may also
     retain a legacy owner-only copy of recent totals until account deletion.</p>
-    <p><strong>Yearly history (iPhone).</strong> In updated iPhone versions, each phone also keeps an owner-only
-    yearly history record in your account: one whole-minute total for each recorded date in the past year (up to
-    366 dates), plus that phone&rsquo;s installation ID and the time the phone was first registered, which lets a
-    reinstalled App keep the same history. Each total is the highest 15- or 30-minute step that PhonePact&rsquo;s own
-    measurement reached that day, a floor rather than Apple&rsquo;s exact figure. The record contains no app,
-    category, website, or circle information. It lets the same account see its history again after reinstalling
-    PhonePact or moving to a new phone, where Insights can show an earlier phone&rsquo;s dates before the new
-    phone&rsquo;s own. Nothing is saved until the App has shown a one-time note about it, and you can turn it off
-    at any time under <em>history backup</em> in <em>You &rarr; Profile</em>, which deletes the saved records; the
-    dates on each phone stay there. Circle members cannot read any of these owner-only histories.</p>
+    <p><strong>Yearly history (iPhone and Android).</strong> In updated iPhone/Android versions, each phone can back
+    up its recorded daily totals to an owner-only yearly history record in your Firebase account. The uploaded
+    record contains dates and whole-minute totals plus the writing phone&rsquo;s installation ID; it is linked by
+    the phone&rsquo;s first-registration time so a reinstalled App can keep the same history. The year view covers
+    up to 366 calendar dates; storage and cleanup limits are described in Section 4. On iPhone, each total is the
+    highest 15- or 30-minute step that PhonePact&rsquo;s own measurement reached that day, a floor rather than
+    Apple&rsquo;s exact figure. Android saves measured whole-minute totals, not that iPhone step ladder. The record
+    contains no app, category, website, or circle information. Phones back up finished days when the App runs,
+    excluding the current day; Android can keep accumulating local days during existing background measurement
+    wakes. Available recorded dates seed the history, which grows from there; it does not reconstruct a missing
+    year from before installation. The same account can restore available saved totals after reinstalling or
+    moving to a new phone; earlier phones fill dates before this phone&rsquo;s own history, without adding
+    overlapping phone totals together. No new totals are backed up until you answer the one-time note to keep
+    backup on. You can turn off <em>history backup</em> in <em>You &rarr; Profile</em> to stop new account saves
+    and request deletion of all saved yearly records; retained local days stay on the phone. Android retries an
+    incomplete purge when the App next runs; iPhone shows a failure so you can retry. On iPhone, declining the
+    first notice stops new saves but does not itself delete records another phone already saved. Circle members
+    cannot read any of these owner-only histories.</p>
     <p><strong>Pending iPhone relay outbox.</strong> A protected App Group file can temporarily hold an unsent relay
     item containing account and phone identifiers, event kind and identifier, timestamps, minutes, local day and
     time-zone context, Activity binding, and, where applicable, circle context or a deliberately added note. The
@@ -221,8 +238,8 @@
     phone so Apple can display added or removed apps, categories, and websites privately. These are selection
     changes, not evidence of which apps or websites you used. The journal is not a complete approval/delivery
     history, does not reconstruct earlier unsaved changes, and is not synchronized between phones. These local
-    records and selection tokens are not sent to our servers or other members; the existing shared approval
-    request is separate. Insights calculations are deterministic and on-device: PhonePact
+    records and selection tokens are not sent to our servers or other members; shared pact-change approvals,
+    older What Counts approval requests, and the new removal announcements described above are separate. Insights calculations are deterministic and on-device: PhonePact
     does not use an AI service to analyze them, analyze messages, rank members, or send detailed Insights, app
     identities, or reports to circles, RevenueCat, or advertising/behavioral analytics services.</p>
 
@@ -315,8 +332,9 @@
     <ul>
       <li><strong>People you choose.</strong> Circle members see your name/avatar, circle membership, each registered
       phone&rsquo;s short label and pact point, relevant pact-change requests/responses, duration-only shared check-ins
-      and their time, the reasons you give when you remove items from what counts, and room content/interactions you
-    send. A private-conversation participant sees the message
+      and their time, and room content/interactions you send. In updated iPhone/Android versions, every circle you
+      belong to when the server records a What Counts removal also receives your reason and its context as
+      described in Section 1. A private-conversation participant sees the message
       and pact context you send to that conversation. Other members cannot read it. Members of a circle also see the
       pacts started or signed in its room, including each signer&rsquo;s name, goal, signature, the days they are held
       to it, and the breaks, notes, and payments recorded for them. No circle receives a live presence signal or your
@@ -341,12 +359,16 @@
 
     <h2>4. Retention and deletion</h2>
     <ul>
-      <li><strong>Owner-only server usage.</strong> Active code keeps the newest seven recorded dates of aggregate
-      totals per phone, not a seven-calendar-day time-to-live. Updated iPhone versions also keep each phone&rsquo;s
-      yearly history record of up to 366 recorded dates from the past year. The App removes dates older than a year
-      whenever one of your phones syncs; a record no phone has synced since can hold older dates until one does,
-      that phone is removed, or the account is deleted. Removing a phone from the phone list under
-      <em>You &rarr; Profile</em> deletes its yearly history, and deleting the account deletes all of it. Intermediate
+      <li><strong>Owner-only server usage.</strong> The apps normally save the newest seven recorded dates of aggregate
+      totals per phone, not a seven-calendar-day time-to-live; the iPhone relay can retain up to 14, and server
+      access rules allow up to 14 entries in that device record. Updated iPhone/Android versions also back up each phone&rsquo;s
+      yearly history. The view covers up to 366 calendar dates, but saved records may hold additional dates for
+      travel, clock uncertainty, or delayed cleanup, with a maximum of 400 entries per phone record. Updated apps
+      trim older dates during sync or history reads when clock checks permit, allowing two extra calendar days;
+      an unavailable or inconsistent clock reference can defer age cleanup. Dates can remain longer until cleanup
+      succeeds, you turn off backup and deletion completes, the phone is removed and its history deletion
+      completes, or the account is deleted. Removing a phone under <em>You &rarr; Profile</em> requests deletion
+      of its yearly history; deleting the account deletes all of it through account cleanup. Intermediate
       iPhone relay/Live Activity state can
       include additional current-day whole-minute floors needed for synchronization and delivery. Relay receipts
       expire after about 15 days; relay credentials expire after no more than 180 days; completed/invalid delivery
@@ -371,7 +393,9 @@
       app data, deleting the account, or uninstalling.</li>
       <li><strong>Local aggregate resume data.</strong> While measurement is active, native Android stores can keep
       up to 14 recorded dates of aggregate duration as rollover/offline slack for the seven-date ledger. Updated
-      native iPhone stores keep up to 366 recorded dates from the past year for the yearly history.
+      iPhone/Android versions also keep a separate local aggregate year history, with extra dates possible for
+      travel or clock uncertainty and a 400-entry storage ceiling. The backup off switch leaves those local
+      dates on the phone.
       Both apps also keep an account-and-installation-scoped cache of up to seven aggregate dates across ordinary
       sign-out so the same account can resume without losing recent totals. These caches contain duration and date,
       not app identities, and clear for that account during account deletion.</li>
@@ -387,6 +411,17 @@
       selection tokens are limited further to the latest 20 completed selection changes plus one pending change,
       within the same journal limits. Older entries may retain change and approval metadata without exact selection
       details. Changes in Screen Time authorization can also make Apple&rsquo;s older app labels unavailable.</li>
+      <li><strong>What Counts announcement receipts.</strong> In updated iPhone/Android versions, the server keeps
+      an account-linked receipt to prevent retries from posting the same removal again. It stores a retry
+      identifier, a digest binding the phone, before/after counts and reason, the room-row identifier, original
+      audience circle IDs and circle count, creation and expiry times, the row lifetime, and a cleanup time;
+      it does not store the reason text itself. The audience IDs and cleanup time become eligible for removal
+      after seven days and are removed on a later successful hourly cleanup; failures or backlog can delay that
+      step. The remaining receipt, including the digest and original result count, stays until account deletion,
+      even after the 24-hour room row expires. These receipts are not readable by circle members.</li>
+      <li><strong>Pact-change ordering.</strong> Updated server code keeps an account-linked revision counter and
+      update timestamp to order competing pact changes. It contains no reason, signature, app, or usage
+      detail, is not readable by circle members, and stays until account deletion.</li>
       <li><strong>Shared check-in source events.</strong> Account-linked coarse events, including their timestamp,
       phone/circle context, minutes, and optional note, are retained until account deletion separately from the
       short-lived Room row. They do not contain app identities or exact per-app usage and are not a complete daily
@@ -394,9 +429,10 @@
       <li><strong>Pacts in rooms.</strong> A pact stays in its circle after it ends, so members can look back at it,
       and is deleted when the circle is deleted. If you leave a circle after a pact has started, your row (name, goal,
       signature, and breaks) stays in that pact, marked with the day you left; if you leave before it starts, your row
-      and signature are removed. Deleting your account removes your row, signature, breaks, and notes from every pact,
-      including pacts that have ended; a pact you created can keep your account&rsquo;s random identifier as its
-      creator, without your name.</li>
+      and signature are removed. Account deletion starts removal of your row, signature, breaks, and notes from pacts,
+      including pacts that have ended; malformed pact records can require support repair before that cleanup
+      completes. A pact you created can keep your account&rsquo;s random identifier as its creator, without your
+      name after cleanup.</li>
       <li><strong>Messages.</strong> Ordinary Room and private messages expire after 24 hours. A visibly kept
       member-written Room message or private message expires no later than 30 days after sending. PhonePact clients
       stop displaying a row at its expiry time; scheduled server deletion runs hourly and normally removes it on the
@@ -445,9 +481,9 @@
       <li><strong>Device controls.</strong> Turn off Screen Time/Usage Access, push or notification access, Android
       Alarms &amp; reminders, live status, or an optional Do Not Disturb exception in system settings. On Android,
       <em>You &rarr; Profile &rarr; Private Insights data</em> remains available after Supporter access ends and can
-      stop private-history collection and clear local usage/notification summaries. On iPhone, <em>history
-      backup</em> under <em>You &rarr; Profile</em> stops saving the yearly history to your account and deletes what
-      is saved.</li>
+      stop private-history collection and clear local usage/notification summaries. In updated iPhone/Android versions, <em>history
+      backup</em> under <em>You &rarr; Profile</em> stops new yearly-history saves and requests deletion of saved
+      account years, leaving local days on the phone; see Sections 1 and 4 for retry and first-notice differences.</li>
       <li><strong>Billing controls.</strong> Cancel monthly support through the app store that billed you. Canceling
       stops future renewal under store terms but does not delete your account or history. Deleting the account or
       uninstalling the App does not cancel a subscription.</li>
@@ -545,8 +581,11 @@
       <li><strong>What we collect, why, and for how long.</strong> Section 1 lists each item, Section 2 its purpose,
       and Section 4 how long it is kept. In short: account, profile, circle, pact and check-in records are kept until
       you delete your account; ordinary room and private messages for 24 hours, or up to 30 days when kept; reported
-      copies until 90 days after review; owner-only daily totals for up to a year; crash reports for 90 days; service
-      logs for 30 days and audit logs for 400 days.</li>
+      copies until 90 days after review; owner-only yearly totals with the clock and cleanup exceptions in
+      Section 4; crash reports for 90 days; service logs for 30 days and audit logs for 400 days. In updated versions,
+      What Counts room announcements expire after 24 hours, their receipt audience IDs become eligible for cleanup
+      after seven days, and remaining receipt and pact-ordering records stay until account deletion, as described
+      in Section 4.</li>
       <li><strong>How we destroy information.</strong> When a retention period ends or its purpose is met, electronic
       records are deleted in a way that cannot be reconstructed, and our providers then remove backup copies on the
       schedules described in Section 4. We keep no paper records. Where a law requires us to keep something longer, we
