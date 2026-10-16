@@ -182,10 +182,12 @@
     year from before installation. The same account can restore available saved totals after reinstalling or
     moving to a new phone; earlier phones fill dates before this phone&rsquo;s own history, without adding
     overlapping phone totals together. No new totals are backed up until you answer the one-time note to keep
-    backup on. You can turn off <em>history backup</em> in <em>You &rarr; Profile</em> to stop new account saves
-    and request deletion of all saved yearly records; retained local days stay on the phone. Android retries an
-    incomplete purge when the App next runs; iPhone shows a failure so you can retry. On iPhone, declining the
-    first notice stops new saves but does not itself delete records another phone already saved. Circle members
+    backup on. On both platforms, declining the first notice or turning off <em>history backup</em> in
+    <em>You &rarr; Profile</em> first saves the off decision, then requests deletion of every saved yearly record
+    on the account, including another phone&rsquo;s records. Days kept on the phone stay there. If deletion fails
+    after off is saved, backup stays off and deletion is retried when you next open or return to the App.
+    The updated App must finish outstanding deletion before it can turn backup back on. Android also has a
+    <em>Try again</em> button for a failed off attempt. Circle members
     cannot read any of these owner-only histories.</p>
     <p><strong>Pending iPhone relay outbox.</strong> A protected App Group file can temporarily hold an unsent relay
     item containing account and phone identifiers, event kind and identifier, timestamps, minutes, local day and
@@ -395,7 +397,8 @@
       up to 14 recorded dates of aggregate duration as rollover/offline slack for the seven-date ledger. Updated
       iPhone/Android versions also keep a separate local aggregate year history, with extra dates possible for
       travel or clock uncertainty and a 400-entry storage ceiling. The backup off switch leaves those local
-      dates on the phone.
+      dates on the phone. In updated Android versions, account deletion also attempts to remove the separate
+      local year files; a file deletion failure can leave them on the phone.
       Both apps also keep an account-and-installation-scoped cache of up to seven aggregate dates across ordinary
       sign-out so the same account can resume without losing recent totals. These caches contain duration and date,
       not app identities, and clear for that account during account deletion.</li>
@@ -403,7 +406,7 @@
       is not copied to a PhonePact detailed-history store. Revoking access stops PhonePact from reading new reports
       but does not delete Apple&rsquo;s OS-held history. Ordinary sign-out clears the active PhonePact App Group aggregate
       history, while the seven-date account cache and opaque selection token may survive for same-account restoration;
-      both clear on account deletion. Signing back in to the same account restores the yearly history from the
+      both clear on account deletion. Signing back in to the same account can restore any yearly history still saved in the
       account.</li>
       <li><strong>Pact journal.</strong> The local journal keeps pact point settings (a time and a number of minutes)
       for up to a year, at most 120 of them, and everything else for no more than 28 recent days and 300 entries. It
@@ -483,7 +486,7 @@
       <em>You &rarr; Profile &rarr; Private Insights data</em> remains available after Supporter access ends and can
       stop private-history collection and clear local usage/notification summaries. In updated iPhone/Android versions, <em>history
       backup</em> under <em>You &rarr; Profile</em> stops new yearly-history saves and requests deletion of saved
-      account years, leaving local days on the phone; see Sections 1 and 4 for retry and first-notice differences.</li>
+      account years, leaving local days on the phone; see Sections 1 and 4 for account-wide deletion and retry details.</li>
       <li><strong>Billing controls.</strong> Cancel monthly support through the app store that billed you. Canceling
       stops future renewal under store terms but does not delete your account or history. Deleting the account or
       uninstalling the App does not cancel a subscription.</li>
