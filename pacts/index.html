@@ -38,10 +38,10 @@
      still downloading. The page script picks the answer up (readContract). This sits above the
      font stylesheet because a script below a stylesheet waits for it to load. */
   // Shared accounts: Pacts moves into the PhonePact app's Firebase project (phonepact-001), so
-  // Google, Apple and email sign in to the same account here and in the app. Off until that
-  // project's rules, claimGuestPacts function and sign-in settings are live, and FIREBASE_CONFIG
-  // below has its web values (see output/accounts-sync/ACCOUNTS-AND-PACTS-SPEC.md).
-  const SHARED_ACCOUNTS = false;
+  // Google, Apple and email sign in to the same account here and in the app. On since 3 Nov 2026,
+  // when that project's rules, claimGuestPacts function and sign-in settings went live (see
+  // output/accounts-sync/ACCOUNTS-AND-PACTS-SPEC.md). Setting it back to false is the rollback.
+  const SHARED_ACCOUNTS = true;
   const OLD_PROJECT = 'pacts-by-phonepact';
   const PACTS_PROJECT = SHARED_ACCOUNTS ? 'phonepact-001' : OLD_PROJECT;
   // Where things live on the server. Kept here so a move to another project or path is one line.
