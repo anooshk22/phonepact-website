@@ -97,3 +97,15 @@ Open `http://localhost:8765/pacts/`. To play the friend, open the same link on
 a separate person. Sign-in emails are not sent by the emulator; the page shows a
 "test link" button instead. With the emulator stopped, `localhost` uses the real
 project, so keep the emulator running while you test.
+
+## Personal pacts, deals and community suggestions (3 Nov 2026)
+
+- A pact can have **one name**: a personal pact, signed by yourself. It starts the midnight after
+  you sign (or its start date). Nobody can be added to it. It can be `vis: 'private'`, which only
+  its maker can read.
+- Optional `g` turns a pact into a deal: "You can **g**, only after **r**." `c` is still the price.
+- `suggest` (default true) on the pact; when it's on, the page also writes the terms (no names)
+  to `suggestions/{pactId}` with `status: 'pending'`. Approved ones show on the homepage.
+- `#admin` reviews suggestions. It signs in with Google; `isAdmin()` in `firestore.rules` names
+  the allowed email (or a custom claim `admin: true`). Google sign-in must be on in the console.
+- Collection names are `PACTS_COL`, `SUGGEST_COL`, `USER_PACTS` at the top of `index.html`.

@@ -37,13 +37,26 @@
      pacts/firebase/firestore.rules), so the pact can be on screen while the Firebase code is
      still downloading. The page script picks the answer up (readContract). This sits above the
      font stylesheet because a script below a stylesheet waits for it to load. */
-  const PACTS_PROJECT = 'pacts-by-phonepact';
+  // Shared accounts: Pacts moves into the PhonePact app's Firebase project (phonepact-001), so
+  // Google, Apple and email sign in to the same account here and in the app. Off until that
+  // project's rules, claimGuestPacts function and sign-in settings are live, and FIREBASE_CONFIG
+  // below has its web values (see output/accounts-sync/ACCOUNTS-AND-PACTS-SPEC.md).
+  const SHARED_ACCOUNTS = false;
+  const OLD_PROJECT = 'pacts-by-phonepact';
+  const PACTS_PROJECT = SHARED_ACCOUNTS ? 'phonepact-001' : OLD_PROJECT;
+  // Where things live on the server. Kept here so a move to another project or path is one line.
+  // The app already uses pacts/{uid} in phonepact-001, so written pacts are signedPacts there.
+  const PACTS_COL = SHARED_ACCOUNTS ? 'signedPacts' : 'pacts', SUGGEST_COL = 'suggestions';
+  const USER_PACTS = SHARED_ACCOUNTS ? 'signedPacts' : 'pacts';
+  // Pacts made before the move stay in the old project, read-only, so their links still open.
+  const OLD_DOCS = `https://firestore.googleapis.com/v1/projects/${OLD_PROJECT}/databases/(default)/documents`;
+  const OLD_IDS = new Set();
   const PACTS_DOCS = `https://firestore.googleapis.com/v1/projects/${PACTS_PROJECT}/databases/(default)/documents`;
   // The contract: the pact and everyone's line (0 to 9, as a pact has at most 10 people), by name,
   // in a single request, because several sent at once come back slower. A plain request with no
   // extra headers, so the browser doesn't have to ask the server's permission first.
-  function askForPact(docs, id, headers = {}) {
-    const pact = `${docs.slice(docs.indexOf('projects/'))}/pacts/${id}`, names = [pact];
+  function askForPact(docs, id, headers = {}, col = PACTS_COL) {
+    const pact = `${docs.slice(docs.indexOf('projects/'))}/${col}/${id}`, names = [pact];
     for (let i = 0; i < 10; i++) names.push(`${pact}/slots/${i}`);
     const ask = fetch(`${docs}:batchGet`, { method: 'POST', headers, body: JSON.stringify({ documents: names }) });
     ask.catch(() => { /* whoever reads the answer reports a failure */ });
@@ -456,6 +469,25 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }
+  /* Personal and community pacts */
+  .open-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 24px; }
+  .filters { margin: 0 0 20px; }
+  .cards[data-f="self"] > .card:not([data-kind="self"]):not(.draft),
+  .cards[data-f="group"] > .card:not([data-kind="group"]):not(.draft),
+  .cards[data-f="earn"] > .card:not([data-earn]):not(.draft) { display: none; }
+  .card-body p.kind { margin: 0 0 6px; font: 500 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--acc-text); }
+  #suggested { margin-top: 56px; }
+  .sug-sub { margin: -4px 0 20px; color: var(--muted); max-width: 60ch; }
+  .kinds { margin: 4px 0 18px; }
+  .hint { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+  .opt { font-style: normal; color: var(--muted); text-transform: none; letter-spacing: 0; }
+  .check { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 0; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .check input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+  .check b { display: block; color: var(--ink); font-weight: 700; }
+  .doc .deal { margin: 0 0 6px; }
+  .doc .deal b { display: inline-block; min-width: 7.5em; margin-right: 8px; font: 500 11px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+  .review { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 16px; }
+  .review h2 { margin: 4px 0 8px; }
 </style>
 </head>
 <body>
@@ -469,7 +501,7 @@
     <section class="hero wrap" aria-label="Countdown to midnight">
       <p class="eyebrow"><span class="live" aria-hidden="true"></span><span>Next pact starts at midnight</span></p>
       <div class="count" id="count" role="timer" aria-label="Time left to sign"><span class="dg">0</span><span class="dg">0</span><span class="sep">:</span><span class="dg">0</span><span class="dg">0</span><span class="sep">:</span><span class="dg">0</span><span class="dg">0</span></div>
-      <p class="line">Pick one. Sign it with a friend. <b>Break it, and you pay.</b></p>
+      <p class="line">Pick one. Sign it yourself or with friends. <b>Break it, and you pay.</b></p>
     </section>
 
     <section class="mine wrap" id="mine" aria-labelledby="mineTitle" hidden>
@@ -478,8 +510,22 @@
     </section>
 
     <section class="open wrap" id="open" aria-labelledby="openTitle">
-      <h2 class="label" id="openTitle">Open pacts</h2>
-      <div class="cards" id="cards"></div>
+      <div class="open-head">
+        <h2 class="label" id="openTitle">Open pacts</h2>
+        <div class="chips filters" id="filters" role="group" aria-label="Show">
+          <button type="button" class="chip" data-f="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-f="self" aria-pressed="false">Just you</button>
+          <button type="button" class="chip" data-f="group" aria-pressed="false">With friends</button>
+          <button type="button" class="chip" data-f="earn" aria-pressed="false">Earn it</button>
+        </div>
+      </div>
+      <div class="cards" id="cards" data-f="all"></div>
+    </section>
+
+    <section class="open wrap" id="suggested" aria-labelledby="sugTitle" hidden>
+      <h2 class="label" id="sugTitle">Suggested by the community</h2>
+      <p class="sug-sub">Pacts people made and shared. Same rule, same length, same price. Start one yourself or with friends.</p>
+      <div class="cards" id="sug-cards"></div>
     </section>
 
     <section class="how wrap" id="how" aria-labelledby="howTitle">
@@ -489,7 +535,7 @@
         <div class="grid" id="grid"></div>
       </figure>
       <ol class="steps">
-        <li>Sign it with a friend.</li>
+        <li>Sign it yourself, or with friends.</li>
         <li>Keep it, and nothing happens.</li>
         <li>Break it, and you pay.</li>
       </ol>
@@ -503,6 +549,7 @@
   <div id="account" class="wrap view" hidden></div>
   <div id="view-load" class="wrap view" hidden><p class="loading">Opening the pact…</p></div>
   <div id="view-lost" class="wrap view" hidden></div>
+  <div id="view-admin" class="wrap view" hidden></div>
   <div id="privacy" class="wrap view" hidden>
     <article class="prose">
       <a class="back" href="#">← Pacts</a>
@@ -513,13 +560,14 @@
         <li>The pact: its name, rule, dates and what breaking it costs.</li>
         <li>The names people type, and each person’s drawn signature.</li>
         <li>The breaks people record, and each person’s choice when it ends.</li>
+        <li>If you leave “Suggest it to the community” ticked: a copy of the pact’s name, rule, length and price, with no names, signatures or dates. It’s reviewed first, and only approved ones are shown on this page.</li>
         <li data-email="on" hidden>Your email, only if you choose to save your pacts to it.</li>
       </ul>
       <h2>Where it’s kept</h2>
       <p>Pacts are stored with Google Firebase in the United States, in a project of their own, separate from the PhonePact app. The first time you sign, Firebase gives you a guest account, so nobody needs a password.<span data-email="on" hidden> Saving to your email turns that into an account you can open on any phone.</span> This browser also remembers your name, your sign-in, a copy of the pacts you’re in (so they open straight away), and your answer to the honesty question.</p>
       <p>If the Pacts server can’t be reached, a pact travels inside its link instead (names, dates and the record, but not signatures) and lives in the browsers of the people in it.</p>
       <h2>Who can see it</h2>
-      <p>Anyone with a pact’s link can open it and see everything on it: the names, signatures, dates and record. The links are long random codes, so share them only with the people in the pact. Your list of pacts is yours alone.<span data-email="on" hidden> So is your email: nobody in a pact sees it.</span> The honesty question never leaves this browser.</p>
+      <p>A personal pact you mark private opens only for you, in the browser you signed it in. Anyone else with a pact’s link can open it and see everything on it: the names, signatures, dates and record. The links are long random codes, so share them only with the people in the pact. Your list of pacts is yours alone.<span data-email="on" hidden> So is your email: nobody in a pact sees it.</span> The honesty question never leaves this browser.</p>
       <h2>What we don’t do</h2>
       <p>No ads, no analytics, no selling data, and no emails<span data-email="on" hidden> beyond the sign-in link you ask for</span>. Pacts can’t read anything else on your phone.</p>
       <h2>Deleting</h2>
@@ -570,6 +618,20 @@
 
   /* ---------- Drawings. Colors come from the surrounding look: currentColor, --bg, --acc, --acc-text. ---------- */
   const ART = {
+    // An open book with a ribbon marker.
+    book: () => `<svg viewBox="0 0 240 180" aria-hidden="true">
+      <path d="M120 48 C100 36 66 34 40 40 V150 C66 144 100 146 120 158 Z" fill="currentColor"/>
+      <path d="M120 48 C140 36 174 34 200 40 V150 C174 144 140 146 120 158 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+      <g stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".35"><line x1="136" y1="84" x2="184" y2="78"/><line x1="136" y1="102" x2="184" y2="96"/><line x1="136" y1="120" x2="170" y2="116"/></g>
+      <path class="a-bob" d="M150 30 V72 L161 63 L172 72 V30 Z" style="fill:var(--acc)"/>
+    </svg>`,
+    // A running shoe under a trail of steps.
+    shoe: () => `<svg viewBox="0 0 240 180" aria-hidden="true">
+      <g style="fill:var(--acc)">${[[52, 54], [84, 38], [116, 54], [148, 38], [180, 54]].map(([x, y], i) => `<ellipse class="a-twinkle" cx="${x}" cy="${y}" rx="7" ry="10" transform="rotate(${i % 2 ? 20 : -20} ${x} ${y})" style="animation-delay:-${i * .5}s"/>`).join('')}</g>
+      <path d="M40 132 C40 112 50 98 68 94 L94 88 C102 104 122 110 144 108 L182 116 C202 120 210 128 210 140 V148 H40 Z" fill="currentColor"/>
+      <rect x="40" y="148" width="170" height="10" rx="3" style="fill:var(--acc)"/>
+      <g stroke-width="3" stroke-linecap="round" style="stroke:var(--bg)"><line x1="102" y1="104" x2="110" y2="92"/><line x1="116" y1="107" x2="124" y2="95"/></g>
+    </svg>`,
     phone: () => `<svg viewBox="0 0 240 190" aria-hidden="true">
       <g class="a-bob"><circle cx="190" cy="44" r="22" fill="currentColor"/><circle cx="201" cy="36" r="19" style="fill:var(--bg)"/></g>
       <circle class="a-twinkle" cx="150" cy="30" r="2.5" fill="currentColor"/>
@@ -722,8 +784,17 @@
     'Delete the app for a week', '100 push-ups on video', 'Cold shower on video', 'Hand them your phone for a day', 'They pick',
     'Karaoke video to the group chat', 'Write them a 200-word apology',
     'Delete your best photo from Instagram', '50 burpees in public, on video', 'Hand-write a thank-you note to an old teacher and send a photo',
+    // Prices you pay yourself, that leave you better off. Added after the rest, so old links keep their meaning.
+    'No YouTube for the next 24 hours', 'No social media the next day', '100 push-ups the same day', 'No streaming for 2 days',
+    'No games the whole next day', 'Phone in a drawer by 8 pm the next night', 'A 2-mile walk the next day, phone at home', 'Write two pages the next night',
+    'Double it the next day', 'Cold shower the next morning', 'Delete TikTok for a week', 'Write them a real letter', 'Cook dinner for everyone', '$10 to a cause you love',
   ];
-  const [LINK, SCREEN, CAUSE, VENMO, MOM, CHAT, LOCK, PFP, DINNER, RECEIPT, BETS, STORY, DELETE, PUSHUPS, SHOWER, HAND, PICK, KARAOKE, APOLOGY, PHOTO, BURPEES, TEACHER] = ALL_PRICES;
+  const [LINK, SCREEN, CAUSE, VENMO, MOM, CHAT, LOCK, PFP, DINNER, RECEIPT, BETS, STORY, DELETE, PUSHUPS, SHOWER, HAND, PICK, KARAOKE, APOLOGY, PHOTO, BURPEES, TEACHER,
+    NO_YT, NO_SOCIAL, PUSH_DAY, NO_STREAM, NO_GAMES, DRAWER, WALK, TWO_PAGES, DOUBLE, COLD, NO_TIKTOK, LETTER, COOK, GOOD_CAUSE] = ALL_PRICES;
+  // A personal pact (just you) offers prices you can pay alone.
+  const SELF_PRICES = [NO_YT, NO_SOCIAL, PUSH_DAY, COLD, DOUBLE, WALK, NO_STREAM, DRAWER];
+  // "You can … if you …": what you get to do once you've done it.
+  const REWARDS = ['Open YouTube', 'Scroll social media', 'Watch shows tonight', 'Play video games', 'Use my phone for fun', 'Open TikTok for 20 minutes', 'Order takeout', 'Sleep in on the weekend'];
   // Customize shows the eight that fit a pact first, the first of them already chosen; the rest wait
   // behind "More options". Handing over your phone is never one of the eight.
   const OWN_PRICES = [PICK, VENMO, CAUSE, CHAT, DINNER, KARAOKE, APOLOGY, LOCK];
@@ -742,8 +813,23 @@
     { id: 'vaping', t: 'No vaping', r: 'No nicotine. Vapes, cigarettes, pouches, all of it.', n: 30, sk: 'month', l: 'stone', a: 'vape', v: 'plain', cs: [VENMO, RECEIPT, CAUSE, MOM, CHAT, SHOWER, PUSHUPS, APOLOGY] },
     { id: 'weed', t: 'No weed', r: 'No weed. Smoking, edibles, carts, all of it.', n: 30, sk: 'month', l: 'paper', a: 'leaf', v: 'plain', cs: [MOM, RECEIPT, CAUSE, VENMO, CHAT, SHOWER, APOLOGY, TEACHER] },
     { id: 'offline', t: 'No social media on Sundays', r: 'Every Sunday for four weeks: no social apps, no news, no videos, from when you wake up until bed. Texts and calls are fine.', n: 28, sk: 'sunday', l: 'ink', a: 'wifi', v: 'wide', cs: [PFP, SCREEN, STORY, DELETE, CHAT, LOCK, PHOTO, KARAOKE] },
-  ].map(p => ({ ...p, c: p.cs[0] }));
-  const topPrices = key => (PRESETS.find(x => x.id === key) || { cs: OWN_PRICES }).cs;
+    // Healthier pacts: things you do, not only things you don't, and prices you pay yourself.
+    { id: 'morning', solo: true, t: 'Morning routine, every day', r: 'Bed made, a glass of water, 10 push-ups and 5 minutes outside before you open any app.', n: 30, sk: 'monday', l: 'paper', a: 'sun', v: 'wide', cs: [NO_YT, NO_SOCIAL, COLD, PUSH_DAY, DOUBLE, NO_STREAM, WALK, DRAWER] },
+    { id: 'read', solo: true, t: 'Read first, then scroll', g: 'Scroll social media', r: 'Read 20 pages of a book first. Every day.', n: 30, sk: 'tonight', l: 'ink', a: 'book', v: 'plain', cs: [NO_SOCIAL, NO_TIKTOK, DOUBLE, NO_YT, DRAWER, WALK, COLD, NO_STREAM] },
+    { id: 'pushups', solo: true, t: 'No porn. Slip, and do 100', r: 'No porn, any device. Every slip costs 100 push-ups the same day.', n: 30, sk: 'tonight', l: 'accent', a: 'link', v: 'plain', cs: [PUSH_DAY, COLD, NO_SOCIAL, DRAWER, DOUBLE, WALK, NO_YT, GOOD_CAUSE] },
+    { id: 'steps', solo: true, t: 'Steps first, then screens', g: 'Use my phone for fun', r: 'Hit 8,000 steps first. Every day.', n: 14, sk: 'monday', l: 'stone', a: 'shoe', v: 'plain', cs: [WALK, NO_SOCIAL, NO_YT, NO_STREAM, COLD, DOUBLE, DRAWER, PUSH_DAY] },
+    { id: 'bedtime', solo: true, t: 'In bed by 11', r: 'Lights off and phone across the room by 11 pm. Every night.', n: 14, sk: 'tonight', l: 'ink', a: 'bed', v: 'plain', cs: [DRAWER, NO_YT, NO_SOCIAL, NO_STREAM, COLD, WALK, DOUBLE, PUSH_DAY] },
+    { id: 'shows', solo: true, t: 'Work out, then watch', g: 'Watch shows tonight', r: 'Work out for 30 minutes first.', n: 28, sk: 'monday', l: 'accent', a: 'dumbbell', v: 'wide', cs: [NO_STREAM, PUSH_DAY, DOUBLE, COLD, WALK, NO_YT, NO_SOCIAL, DRAWER] },
+    { id: 'outside', solo: true, t: '30 minutes outside a day', r: 'At least 30 minutes outside every day. Walking counts; sitting in a car doesn’t.', n: 30, sk: 'monday', l: 'paper', a: 'shoe', v: 'plain', cs: [WALK, NO_SOCIAL, NO_YT, COLD, DOUBLE, NO_STREAM, DRAWER, PUSH_DAY] },
+    { id: 'journal', solo: true, t: 'Journal before bed', r: 'One page in a journal every night, before any screen in bed.', n: 30, sk: 'tonight', l: 'stone', a: 'book', v: 'plain', cs: [TWO_PAGES, DRAWER, NO_YT, NO_SOCIAL, COLD, WALK, NO_STREAM, PUSH_DAY] },
+    { id: 'practice', solo: true, t: 'Practice 20 minutes a day', g: 'Open TikTok for 20 minutes', r: '20 minutes on your instrument, language or craft first. Every day.', n: 30, sk: 'monday', l: 'ink', a: 'doc', v: 'plain', cs: [DOUBLE, NO_TIKTOK, NO_SOCIAL, NO_YT, NO_STREAM, COLD, WALK, DRAWER] },
+    { id: 'games', t: 'Homework, then games', g: 'Play video games', r: 'All homework done first. Every school night.', n: 30, sk: 'monday', l: 'paper', a: 'doc', v: 'plain', cs: [NO_GAMES, DOUBLE, NO_YT, NO_STREAM, DRAWER, COLD, CHAT, APOLOGY] },
+    { id: 'call', t: 'Call someone you love', r: 'One real phone call to family or an old friend, every week.', n: 28, sk: 'sunday', l: 'stone', a: 'phone', v: 'wide', cs: [LETTER, DINNER, TEACHER, CHAT, GOOD_CAUSE, APOLOGY, VENMO, KARAOKE] },
+    { id: 'cook', t: 'Cook dinner 4× a week', r: 'Cook dinner at home four nights every Monday-to-Sunday week.', n: 28, sk: 'monday', l: 'accent', a: 'plate', v: 'plain', cs: [COOK, DINNER, VENMO, NO_STREAM, CHAT, DOUBLE, KARAOKE, GOOD_CAUSE] },
+  ].map(p => ({ g: '', solo: false, ...p, c: p.cs[0] }));
+  const topPrices = (key, solo) => (PRESETS.find(x => x.id === key) || { cs: solo ? SELF_PRICES : OWN_PRICES }).cs;
+  // What a card is: just you or with friends, and "you can … if you …" or a plain rule.
+  const kindOf = x => (x.solo || (x.p && x.p.length === 1)) ? 'self' : 'group';
   // One tap to make your end of a pact easier or harder, for the pacts with a number in them. Each
   // is the whole rule as you'd be held to it; the one that matches the pact's rule is the same as everyone's.
   const COUNT = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
@@ -770,7 +856,8 @@
     if (!o || (o.v !== 1 && o.v !== 2) || typeof o.id !== 'string' || !/^[a-z0-9]{4,16}$/.test(o.id)) throw new Error('not a pact');
     const p = {
       v: o.v, id: o.id, k: PRESETS.some(x => x.id === o.k) ? o.k : '',
-      t: str(o.t, 40) || 'A pact', r: str(o.r, 140), n: num(o.n, 1, 90), u: 'day',
+      t: str(o.t, 40) || 'A pact', r: str(o.r, 140), g: str(o.g, 140), n: num(o.n, 1, 90), u: 'day',
+      vis: o.vis === 'private' ? 'private' : 'link', suggest: o.suggest !== false,
       s: num(o.s, 0, 8.64e15), c: str(o.c, 80) || 'They pick',
       a: Object.prototype.hasOwnProperty.call(ART, o.a) ? o.a : 'doc',
       l: ['ink', 'paper', 'stone', 'accent'].includes(o.l) ? o.l : 'paper',
@@ -784,7 +871,8 @@
       ver: num(o.ver, 0, 1e6), ch: str(o.ch, 30), m: num(o.m, 0, 8.64e15),
       was: o.was && typeof o.was === 'object' ? { t: str(o.was.t, 40), r: str(o.was.r, 140), n: num(o.was.n, 1, 90), s: num(o.was.s, 0, 8.64e15), c: str(o.was.c, 80) } : null,
     };
-    if (p.p.length < 2) throw new Error('a pact needs two people');
+    // One person is a personal pact, signed by yourself; two or more is a pact with friends.
+    if (p.p.length < 1) throw new Error('a pact needs someone in it');
     p.vo = (Array.isArray(o.vo) ? o.vo : []).filter(i => Number.isInteger(i) && p.p[i] && !p.p[i][1]);
     p.en = p.p.map((_, i) => str(Array.isArray(o.en) ? o.en[i] : '', 140));
     p.b = (Array.isArray(o.b) ? o.b : []).filter(Array.isArray).slice(0, 900)
@@ -821,9 +909,11 @@
      signature comes later, it starts the midnight after. Anyone who signs once it's under way is
      held to it from the midnight after they sign, until the same last day. */
   const afterSigning = at => addDays(dayStart(at), 1);
+  // A personal pact needs only your own signature.
+  const needs = p => Math.min(2, p.p.length);
   const startOf = p => {
     const at = p.p.map(x => x[1]).filter(Boolean).sort((a, b) => a - b);
-    return at.length < 2 ? 0 : Math.max(p.s, afterSigning(at[1]));
+    return at.length < needs(p) ? 0 : Math.max(p.s, afterSigning(at[needs(p) - 1]));
   };
   const joinOf = (p, i) => p.p[i] && p.p[i][1] && startOf(p) ? Math.max(startOf(p), afterSigning(p.p[i][1])) : 0;
   const endOf = p => addDays(startOf(p), p.n);
@@ -908,18 +998,20 @@
       p.p.map(x => x[1] ? `${SAFE(x[0])}-${b36(x[1] / 1000)}` : SAFE(x[0])).join('_'),
       p.b.map(x => `${x[0]}${b36(x[1])}`).join('_'),
       p.e.map(x => `${x[0]}${x[1] === 'again' ? 'a' : 'd'}${b36(x[2] / 1000)}`).join('_'),
+      pre && p.g === pre.g ? '' : TXT(p.g || ''),
     ];
     while (fields[fields.length - 1] === '') fields.pop();
     return fields.join('.');
   }
   function unpack(s) {
-    const [id, k, day, n, c = '', t = '', r = '', people = '', breaks = '', ends = ''] = s.split('.');
+    const [id, k, day, n, c = '', t = '', r = '', people = '', breaks = '', ends = '', g = ''] = s.split('.');
     const pre = PRESETS.find(x => x.id === k);
     const start = fromYmd(day || '');
     return clean({
       v: 1, id, k: pre ? pre.id : '',
       t: t ? UNTXT(t) : pre ? (pre.id === 'dry' ? dryTitle(start) : pre.t) : '',
       r: r ? UNTXT(r) : pre ? pre.r : '',
+      g: g ? UNTXT(g) : pre ? pre.g : '',
       n: n36(n), s: start,
       c: c === '' ? (pre ? pre.c : '') : c[0] === 'i' ? ALL_PRICES[n36(c.slice(1))] || '' : UNTXT(c.slice(1)),
       a: pre ? pre.a : 'doc', l: pre ? pre.l : 'paper',
@@ -937,7 +1029,9 @@
   // Before it starts, the invite says when it will (if they sign in time). Once it's running, it asks them to join in.
   const inviteMsg = (p, slot = -1) => {
     if (p.vo.includes(slot)) return `I changed our pact: ${p.t}. Read the new version and sign it again: ${shown(linkFor(p, slot))}`;
-    const ph = phase(p), tail = `If one of us breaks it: ${inline(p.c)}. ${shown(linkFor(p, slot))}`;
+    const deal = p.g ? `We can ${lower(p.g)} only after: ${lower(p.r).replace(/\.$/, '')}. ` : '';
+    const ph = phase(p), tail = `${deal}If one of us breaks it: ${inline(p.c)}. ${shown(linkFor(p, slot))}`;
+    if (p.p.length === 1) return `I made a pact with myself: ${p.t}. ${lenText(p.n)}. ${p.g ? `I can ${lower(p.g)} only after: ${lower(p.r).replace(/\.$/, '')}. ` : ''}If I break it: ${inline(p.c)}. Hold me to it: ${shown(linkFor(p, slot))}`;
     if (ph === 'active') return `Join our pact: ${p.t}. We’re on day ${dayOf(p)} of ${p.n}, and you’d be in from tonight at midnight. ${tail}`;
     return `Make a pact with me: ${p.t}. ${lenText(p.n)}, starting ${startPhrase(ph === 'upcoming' ? startOf(p) : Math.max(p.s, midnight()))}. ${tail}`;
   };
@@ -954,7 +1048,13 @@
   // has a billing account. Flipping this back on restores every part of it, including the copy
   // marked data-email="on" (the footer and the privacy note).
   const EMAIL_SIGNIN = false;
-  const FIREBASE_CONFIG = {
+  const FIREBASE_CONFIG = SHARED_ACCOUNTS ? {
+    // Web app "Pacts web" in phonepact-001, registered 3 Nov 2026. Public by design.
+    apiKey: 'AIzaSyCKNp_0zuaTTvnltg2747n4YvHpZnQkFT4',
+    authDomain: 'phonepact-001.firebaseapp.com',
+    projectId: PACTS_PROJECT,
+    appId: '1:169249513326:web:b21d40605c13ca71b6eb7f',
+  } : {
     apiKey: 'AIzaSyDDE63xSpMWdgsFXwYhOP4beUdw105tHmY',
     authDomain: 'pacts-by-phonepact.firebaseapp.com',
     projectId: PACTS_PROJECT,
@@ -1035,6 +1135,34 @@
     }
     return cloud.fb;
   }
+  // Sign in with Google or Apple. A guest keeps its pacts by becoming that account (same uid,
+  // nothing to move). If the account already exists, say from the app, the page signs into it and
+  // the server hands the guest's pacts over (claimGuestPacts in phonepact-001).
+  async function signInWith(kind) {
+    const { auth, A } = await writer().catch(() => cloud.fb);
+    const provider = kind === 'apple' ? new A.OAuthProvider('apple.com') : new A.GoogleAuthProvider();
+    const u = auth.currentUser;
+    if (!u || !u.isAnonymous) { await A.signInWithPopup(auth, provider); syncUser(); return; }
+    try { await A.linkWithPopup(u, provider); syncUser(); return; }
+    catch (e) {
+      if (e.code !== 'auth/credential-already-in-use') throw e;
+      const guestToken = await u.getIdToken();
+      const cred = kind === 'apple' ? A.OAuthProvider.credentialFromError(e) : A.GoogleAuthProvider.credentialFromError(e);
+      if (cred) await A.signInWithCredential(auth, cred); else await A.signInWithPopup(auth, provider);
+      syncUser();
+      if (SHARED_ACCOUNTS) await claimGuestPacts(guestToken).catch(err => console.warn('Moving guest pacts failed:', err));
+    }
+  }
+  async function claimGuestPacts(guestToken) {
+    const token = await cloud.fb.auth.currentUser.getIdToken();
+    const res = await fetch(`https://us-central1-${PACTS_PROJECT}.cloudfunctions.net/claimGuestPacts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ data: { guestToken } }),
+    });
+    if (!res.ok) throw new Error(`claimGuestPacts answered ${res.status}`);
+    return (await res.json()).result;
+  }
   const warmUp = () => { writer().catch(() => { /* signing says so if it still can't */ }); };
 
   /* Reading. Firestore's web API answers in its own typed format; these turn it back into plain values. */
@@ -1059,20 +1187,32 @@
   // The contract: the pact and everyone's line, or null if there's no such pact. With a token it
   // reads as that account; without one, as anyone holding the link. The pact in the page's own
   // link was asked for at the top of the page.
+  function foundIn(answer, col) {
+    const found = {};
+    for (const x of answer) if (x.found) found[x.found.name.slice(x.found.name.indexOf(`/${col}/`) + col.length + 2)] = docFields(x.found);
+    return found;
+  }
   async function readContract(id, token) {
     let ask;
     if (!token && earlyPact && earlyPact.id === id) { ask = earlyPact.ask; earlyPact = null; }
     else ask = askForPact((await server).docs, id, headersFor(token));
-    const found = {};
-    for (const x of await answerOf(ask)) if (x.found) found[x.found.name.slice(x.found.name.indexOf('/pacts/') + 7)] = docFields(x.found);
-    if (!found[id]) return null;
+    let found = foundIn(await answerOf(ask), PACTS_COL);
+    if (!found[id]) {
+      // Not in this project: maybe a pact from before the move to shared accounts.
+      if (!SHARED_ACCOUNTS || (await server).emulator) return null;
+      found = foundIn(await answerOf(askForPact(OLD_DOCS, id, {}, 'pacts')), 'pacts');
+      if (!found[id]) return null;
+      OLD_IDS.add(id);
+    }
     const slots = [];
     for (let i = 0; i < 10; i++) if (found[`${id}/slots/${i}`]) slots.push([i, found[`${id}/slots/${i}`]]);
     return { pact: found[id], slots };
   }
   // The record: breaks and end-of-pact choices, which only a pact's own page shows.
   async function readRecord(id, token) {
-    const at = `${(await server).docs}/pacts/${id}:runQuery`, headers = headersFor(token);
+    const old = OLD_IDS.has(id);
+    const at = old ? `${OLD_DOCS}/pacts/${id}:runQuery` : `${(await server).docs}/${PACTS_COL}/${id}:runQuery`;
+    const headers = old ? {} : headersFor(token);
     const all = c => answerOf(fetch(at, { method: 'POST', headers, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: c }] } }) }));
     const [breaks, ends] = await Promise.all([all('breaks'), all('ends')]);
     return { breaks: docRows(breaks), ends: docRows(ends) };
@@ -1099,7 +1239,7 @@
       return null;
     }
     const d = got.pact;
-    const raw = { v: 2, id, t: d.t, r: d.r, n: d.n, s: d.s, c: d.c, a: d.a, l: d.l, p: (d.names || []).map(n => [n, 0]), b: [], e: [] };
+    const raw = { v: 2, id, t: d.t, r: d.r, g: d.g || '', n: d.n, s: d.s, c: d.c, a: d.a, l: d.l, vis: d.vis, suggest: d.suggest, p: (d.names || []).map(n => [n, 0]), b: [], e: [] };
     const owners = [];
     // A signature counts only for the version it was made on: changing the pact voids the others.
     Object.assign(raw, { ver: d.ver || 0, ch: d.ch || '', was: d.was || null, vo: [], m: d.at || 0, en: [] });
@@ -1145,17 +1285,40 @@
 
   // Each action works on the server when there is one, otherwise in this browser.
   async function createPact(p) {
-    if (!cloud.on) { db.pacts[p.id] = p; db.me[p.id] = 0; save(); return p; }
+    if (!cloud.on) { p = clean(p); db.pacts[p.id] = p; db.me[p.id] = 0; save(); return p; }
     const { fs, F } = await writer();
     const uid = cloud.uid;
-    const ref = F.doc(fs, 'pacts', p.id);
+    const ref = F.doc(fs, PACTS_COL, p.id);
     const batch = F.writeBatch(fs);
-    batch.set(ref, { v: 2, t: p.t, r: p.r, n: p.n, s: p.s, c: p.c, a: p.a, l: p.l, names: p.p.map(x => x[0]), by: uid, at: F.serverTimestamp() });
+    const doc = { v: 2, t: p.t, r: p.r, n: p.n, s: p.s, c: p.c, a: p.a, l: p.l, names: p.p.map(x => x[0]), by: uid, at: F.serverTimestamp(), suggest: p.suggest !== false };
+    if (p.g) doc.g = p.g;
+    if (p.vis === 'private') doc.vis = 'private';
+    batch.set(ref, doc);
     batch.set(F.doc(ref, 'slots', '0'), { uid, name: p.p[0][0], at: F.serverTimestamp(), sig: p.p[0][2] || '' });
     batch.set(F.doc(ref, 'members', uid), { slot: 0 });
-    batch.set(F.doc(fs, 'users', uid, 'pacts', p.id), { at: F.serverTimestamp() });
+    batch.set(F.doc(fs, 'users', uid, USER_PACTS, p.id), { at: F.serverTimestamp() });
     await batch.commit();
     return cloudFetch(p.id);
+  }
+  // Suggesting a pact to the community: its terms only (never names, signatures or dates), waiting
+  // for review. A copy of a card that's already on the page isn't worth reviewing, so it's skipped.
+  async function suggestPact(p) {
+    if (!cloud.on) return;
+    const same = [...PRESETS, ...Object.values(community)].some(x => x.t === p.t && x.r === p.r && x.c === p.c && (x.g || '') === p.g && x.n === p.n);
+    if (same) return;
+    const { fs, F } = await writer();
+    const doc = { t: p.t, r: p.r, c: p.c, n: p.n, a: p.a, l: p.l, solo: p.p.length === 1, status: 'pending', at: F.serverTimestamp() };
+    if (p.g) doc.g = p.g;
+    await F.setDoc(F.doc(fs, SUGGEST_COL, p.id), doc);
+  }
+  // Approved suggestions, read without an account (only approved ones can be listed).
+  const community = {};
+  async function loadSuggested() {
+    const docs = (await server).docs;
+    const body = { structuredQuery: { from: [{ collectionId: SUGGEST_COL }], where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'approved' } } }, limit: 60 } };
+    const rows = docRows(await answerOf(fetch(`${docs}:runQuery`, { method: 'POST', body: JSON.stringify(body) })));
+    for (const [id, d] of rows) community[id] = d;
+    renderSuggested();
   }
   async function signPact(p, slot, name, sig, end = '') {
     if (!p.cloud) {
@@ -1172,10 +1335,10 @@
     // Signed for this version of the pact. Signing again after a change rewrites your own spot.
     const spot = { uid, name, at: F.serverTimestamp(), sig, ver: p.ver };
     if (end && end !== p.r) spot.end = end;
-    batch.set(F.doc(fs, 'pacts', p.id, 'slots', String(slot)), spot);
+    batch.set(F.doc(fs, PACTS_COL, p.id, 'slots', String(slot)), spot);
     // Which spot is whose, by account: the server's rules use it so nobody can take two spots.
-    if (db.me[p.id] !== slot) batch.set(F.doc(fs, 'pacts', p.id, 'members', uid), { slot });
-    batch.set(F.doc(fs, 'users', uid, 'pacts', p.id), { at: F.serverTimestamp() });
+    if (db.me[p.id] !== slot) batch.set(F.doc(fs, PACTS_COL, p.id, 'members', uid), { slot });
+    batch.set(F.doc(fs, 'users', uid, USER_PACTS, p.id), { at: F.serverTimestamp() });
     await batch.commit();
     return cloudFetch(p.id);
   }
@@ -1185,14 +1348,14 @@
   const canChange = p => p.cloud && p.s > Date.now() && ['waiting', 'upcoming'].includes(phase(p));
   async function changePact(p, slot, terms, name, sig) {
     const { fs, F } = await writer();
-    const uid = cloud.uid, ref = F.doc(fs, 'pacts', p.id), mine = db.me[p.id] === slot;
+    const uid = cloud.uid, ref = F.doc(fs, PACTS_COL, p.id), mine = db.me[p.id] === slot;
     await F.runTransaction(fs, async tx => {
       const cur = (await tx.get(ref)).data();
       const ver = (cur.ver || 0) + 1;
-      tx.update(ref, { ...terms, ver, ch: name, was: { t: cur.t, r: cur.r, n: cur.n, s: cur.s, c: cur.c } });
+      tx.update(ref, { ...terms, g: terms.g ? terms.g : F.deleteField(), ver, ch: name, was: { t: cur.t, r: cur.r, n: cur.n, s: cur.s, c: cur.c, g: cur.g || '' } });
       tx.set(F.doc(ref, 'slots', String(slot)), { uid, name, at: F.serverTimestamp(), sig, ver });
       if (!mine) tx.set(F.doc(ref, 'members', uid), { slot });
-      tx.set(F.doc(fs, 'users', uid, 'pacts', p.id), { at: F.serverTimestamp() });
+      tx.set(F.doc(fs, 'users', uid, USER_PACTS, p.id), { at: F.serverTimestamp() });
     });
     return cloudFetch(p.id);
   }
@@ -1207,7 +1370,7 @@
       return q;
     }
     const { fs, F } = await writer();
-    const ref = F.doc(fs, 'pacts', p.id);
+    const ref = F.doc(fs, PACTS_COL, p.id);
     // A transaction, so two people adding someone at the same moment both get a spot.
     await F.runTransaction(fs, async tx => {
       const names = (await tx.get(ref)).data().names || [];
@@ -1225,7 +1388,7 @@
     }
     const { fs, F } = await writer();
     // The id is "<slot>_<day>", so recording the same day twice is refused; that just means it's already there.
-    try { await F.setDoc(F.doc(fs, 'pacts', p.id, 'breaks', `${me}_${day}`), { slot: me, day, at: F.serverTimestamp() }); }
+    try { await F.setDoc(F.doc(fs, PACTS_COL, p.id, 'breaks', `${me}_${day}`), { slot: me, day, at: F.serverTimestamp() }); }
     catch (err) { if (err.code !== 'permission-denied') throw err; }
     return cloudFetch(p.id);
   }
@@ -1238,20 +1401,20 @@
       return p;
     }
     const { fs, F } = await writer();
-    await F.setDoc(F.doc(fs, 'pacts', p.id, 'ends', String(me)), { choice, at: F.serverTimestamp() });
+    await F.setDoc(F.doc(fs, PACTS_COL, p.id, 'ends', String(me)), { choice, at: F.serverTimestamp() });
     return cloudFetch(p.id);
   }
   // Whoever made a pact can delete it for everyone: every spot, signature, break and choice, then
   // the pact itself. It goes last, so each earlier batch can still see who made it.
   async function deletePact(p) {
     const { fs, F } = await writer();
-    const ref = F.doc(fs, 'pacts', p.id);
+    const ref = F.doc(fs, PACTS_COL, p.id);
     const [slots, breaks, ends] = await Promise.all(['slots', 'breaks', 'ends'].map(c => F.getDocs(F.collection(ref, c))));
     const refs = [];
     slots.forEach(x => { refs.push(x.ref, F.doc(ref, 'members', x.data().uid)); });
     breaks.forEach(x => refs.push(x.ref));
     ends.forEach(x => refs.push(x.ref));
-    refs.push(F.doc(fs, 'users', cloud.uid, 'pacts', p.id));
+    refs.push(F.doc(fs, 'users', cloud.uid, USER_PACTS, p.id));
     for (let i = 0; i < refs.length; i += 400) {
       const batch = F.writeBatch(fs);
       refs.slice(i, i + 400).forEach(r => batch.delete(r));
@@ -1261,7 +1424,7 @@
     forget(p.id);
   }
   async function removePact(p) {
-    if (p.cloud) { const { fs, F } = await writer(); await F.deleteDoc(F.doc(fs, 'users', cloud.uid, 'pacts', p.id)); }
+    if (p.cloud) { const { fs, F } = await writer(); await F.deleteDoc(F.doc(fs, 'users', cloud.uid, USER_PACTS, p.id)); }
     forget(p.id);
   }
   // Refreshes your list of server pacts. It never clears first: a pact open on screen must not
@@ -1272,7 +1435,7 @@
     // With no account yet there's no list on the server, so nothing kept here can be yours.
     if (cloud.uid) {
       const { fs, F } = cloud.fb;
-      const index = await F.getDocs(F.collection(fs, 'users', cloud.uid, 'pacts'));
+      const index = await F.getDocs(F.collection(fs, 'users', cloud.uid, USER_PACTS));
       for (const x of index.docs) ids.add(x.id);
       await Promise.all(index.docs.map(x => cloudFetch(x.id).then(p => p || F.deleteDoc(x.ref)).catch(() => null)));
     }
@@ -1393,7 +1556,8 @@
     </div>`;
   const termsHTML = p => `
     <dl class="terms">
-      <div><dt>The rule</dt><dd>${esc(p.r)}</dd></div>
+      ${p.g ? `<div><dt>You can</dt><dd>${esc(p.g)}</dd></div>` : ''}
+      <div><dt>${p.g ? 'Only after' : 'The rule'}</dt><dd>${esc(p.r)}</dd></div>
       <div><dt>How long</dt><dd>${esc(spanText(p.s, p.n))}</dd></div>
       <div><dt>Break it</dt><dd>${esc(p.c)}</dd></div>
     </dl>`;
@@ -1454,7 +1618,7 @@
   function sealHTML(p, seal) {
     const ring = `ring-${p.id}`;
     // Dated the day it became binding: the second signature. Later joiners don't move it.
-    const day = new Date(p.p.map(x => x[1]).filter(Boolean).sort((a, b) => a - b)[1]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).replace(',', '');
+    const day = new Date(p.p.map(x => x[1]).filter(Boolean).sort((a, b) => a - b)[needs(p) - 1]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).replace(',', '');
     return `
       <div class="doc-seal${seal === 'Complete' ? ' done' : ''}" role="img" aria-label="${esc(seal)}, ${esc(day)}">
         <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -1504,20 +1668,30 @@
     const tRule = was && was.r !== p.r, tTerm = was && (was.n !== p.n || was.s !== p.s), tCost = was && was.c !== p.c, tName = was && was.t !== p.t;
     const chg = on => on ? '<span class="chg">Changed</span>' : '';
     const before = (on, text) => on ? `<p class="was">${esc(text)}</p>` : '';
+    // A personal pact is written in the first person; "you can … if you …" pacts read as a deal.
+    const solo = p.p.length === 1;
+    const ends = `<div class="doc-ends">${endsHTML(p, pad, preview)}</div>`;
+    const clauses = [
+      p.g
+        ? [`The deal${chg(tRule)}`, `<p class="deal"><b>${solo ? 'I can' : 'We can'}</b>${esc(sentence(p.g))}</p><p class="deal"><b>Only after</b>${esc(sentence(p.r))}</p>${before(tRule, was && sentence(was.r))}${ends}`, true]
+        : [`The rule${chg(tRule)}`, `<p>${esc(sentence(p.r))}</p>${before(tRule, was && sentence(was.r))}${ends}`, true],
+      [`The term${chg(tTerm)}`, `<p>${esc(termText(p))}</p>${before(tTerm, was && `${lenWords(was.n)}, starting ${fmtWeekday(was.s)}.`)}`],
+      [`${solo ? 'If I break it' : 'If one of us breaks it'}${chg(tCost)}`, `<p>${esc(sentence(p.c))}</p>${before(tCost, was && sentence(was.c))}`],
+      ['How it’s kept', `<p>${solo ? 'No check-ins. If I break it, I record it the same day, then pay.' : 'No check-ins. Whoever breaks it says so the same day, then pays.'}${p.g ? ' Taking it without earning it first counts as breaking it.' : ''}</p>`],
+      ...(solo ? [] : [['Adding people', '<p>Any of us can bring someone in at any time. They’re held to it from the day after they sign.</p>']]),
+      ['When it ends', `<p>${solo ? 'I choose another round or call it done.' : 'Each of us chooses another round or calls it done.'}</p>`],
+    ];
     return `
     <article class="doc${seal ? ' sealed' : ''}" aria-label="The pact">
       <header class="doc-head"><span>Pact No. ${esc(pactNo(p.id))}</span><span>Made ${esc(fmtLong(p.m || p.p[0][1] || Date.now()))}</span></header>
       <div class="doc-title">
         <div class="doc-emblem look-${p.l}">${ART[p.a]()}</div>
-        <div class="doc-name-block"><h1 class="doc-h">${esc(p.t)}</h1>${before(tName, was && was.t)}<p class="doc-parties">between ${joinNames(p.p.map((x, i) => `<b data-party="${i}">${esc(x[0])}</b>`))}</p></div>
+        <div class="doc-name-block"><h1 class="doc-h">${esc(p.t)}</h1>${before(tName, was && was.t)}${solo
+          ? `<p class="doc-parties">a pact with myself, signed by <b data-party="0">${esc(p.p[0][0])}</b></p>`
+          : `<p class="doc-parties">between ${joinNames(p.p.map((x, i) => `<b data-party="${i}">${esc(x[0])}</b>`))}</p>`}</div>
       </div>
       <ol class="doc-clauses">
-        <li class="key"><span class="doc-n">§1</span><div><h2>The rule${chg(tRule)}</h2><p>${esc(sentence(p.r))}</p>${before(tRule, was && sentence(was.r))}<div class="doc-ends">${endsHTML(p, pad, preview)}</div></div></li>
-        <li><span class="doc-n">§2</span><div><h2>The term${chg(tTerm)}</h2><p>${esc(termText(p))}</p>${before(tTerm, was && `${lenWords(was.n)}, starting ${fmtWeekday(was.s)}.`)}</div></li>
-        <li><span class="doc-n">§3</span><div><h2>If one of us breaks it${chg(tCost)}</h2><p>${esc(sentence(p.c))}</p>${before(tCost, was && sentence(was.c))}</div></li>
-        <li><span class="doc-n">§4</span><div><h2>How it’s kept</h2><p>No check-ins. Whoever breaks it says so the same day, then pays.</p></div></li>
-        <li><span class="doc-n">§5</span><div><h2>Adding people</h2><p>Any of us can bring someone in at any time. They’re held to it from the day after they sign.</p></div></li>
-        <li><span class="doc-n">§6</span><div><h2>When it ends</h2><p>Each of us chooses another round or calls it done.</p></div></li>
+        ${clauses.map(([head, body, key], i) => `<li${key ? ' class="key"' : ''}><span class="doc-n">§${i + 1}</span><div><h2>${head}</h2>${body}</div></li>`).join('')}
       </ol>
       <footer class="doc-sign">
         ${p.p.map((x, i) => `<div class="doc-party" data-slot="${i}">${line(x, i)}</div>`).join('')}
@@ -1684,7 +1858,7 @@
   });
 
   /* ---------- Views ---------- */
-  const views = { home: $('view-home'), setup: $('view-setup'), join: $('view-join'), ledger: $('view-ledger'), account: $('account'), privacy: $('privacy'), load: $('view-load'), lost: $('view-lost') };
+  const views = { admin: $('view-admin'), home: $('view-home'), setup: $('view-setup'), join: $('view-join'), ledger: $('view-ledger'), account: $('account'), privacy: $('privacy'), load: $('view-load'), lost: $('view-lost') };
   function show(name) { for (const [k, el] of Object.entries(views)) el.hidden = k !== name; }
   const toTop = () => window.scrollTo(0, 0);
   let routeToken = 0;
@@ -1697,22 +1871,35 @@
 
   /* Home */
   const digits = s => [...s].map(c => `<span class="dg">${c}</span>`).join('');
-  function renderCards() {
-    $('cards').innerHTML = PRESETS.map(p => {
-      const s = STARTS[p.sk]();
-      return `
-      <a class="card look-${p.l} v-${p.v}" href="#new-${p.id}">
+  const LOOKS = ['ink', 'paper', 'stone', 'accent'];
+  function cardHTML(p, href) {
+    const s = STARTS[p.sk]();
+    const solo = kindOf(p) === 'self';
+    return `
+      <a class="card look-${p.l} v-${p.v}" href="${href}" data-kind="${solo ? 'self' : 'group'}"${p.g ? ' data-earn' : ''}>
         <div class="card-top"><span class="${isTonight(s) ? 'now' : ''}">${esc(whenText(s))}</span><span class="len">${esc(lenText(p.n))}</span></div>
         <div class="art">${ART[p.a]()}</div>
-        <div class="card-body"><h3>${esc(p.t)}</h3><p>Break it: <b>${esc(inline(p.c))}</b></p></div>
-        <div class="card-foot"><span data-left="${s}"></span><span class="join">Join</span></div>
+        <div class="card-body"><p class="kind">${solo ? 'Just you' : 'With friends'}${p.g ? ' · Earn it' : ''}</p><h3>${esc(p.t)}</h3><p>${p.g ? `You can: <b>${esc(inline(p.g))}</b>` : `Break it: <b>${esc(inline(p.c))}</b>`}</p></div>
+        <div class="card-foot"><span data-left="${s}"></span><span class="join">${solo ? 'Start' : 'Join'}</span></div>
       </a>`;
-    }).join('') + `
+  }
+  function renderSuggested() {
+    const at = x => typeof x.at === 'number' ? x.at : 0;
+    const list = Object.entries(community).sort((a, b) => at(b[1]) - at(a[1])).slice(0, 12);
+    $('suggested').hidden = !list.length;
+    $('sug-cards').innerHTML = list.map(([id, x]) => cardHTML({
+      t: x.t, r: x.r, g: x.g || '', c: x.c, n: x.n, sk: 'tonight', v: 'plain', solo: !!x.solo,
+      l: LOOKS.includes(x.l) ? x.l : 'paper', a: Object.prototype.hasOwnProperty.call(ART, x.a) ? x.a : 'doc',
+    }, `#use-${id}`)).join('');
+    tick();
+  }
+  function renderCards() {
+    $('cards').innerHTML = PRESETS.map(p => cardHTML(p, `#new-${p.id}`)).join('') + `
       <a class="card look-paper draft" href="#new-own">
         <div class="card-top"><span>Any start</span><span class="len">Any length</span></div>
         <div class="art"><p class="fill"><span class="nw">I won’t <span class="gap"><i class="caret"></i></span></span> <span class="nw">for <span class="gap short"></span>.</span></p></div>
         <div class="card-body"><h3>Write your own</h3><p>Your rule. <b>Your price.</b></p></div>
-        <div class="card-foot"><span>With your friends</span><span class="join">Start</span></div>
+        <div class="card-foot"><span>Just you or with friends</span><span class="join">Start</span></div>
       </a>`;
   }
   function renderExample() {
@@ -1775,15 +1962,22 @@
     if (token !== routeToken) return;
     if (from) {
       const me = db.me[fromId];
-      base = { k: from.k || '', t: from.t, r: from.r, n: Math.max(7, from.n), sk: 'tonight', c: from.c, l: from.l, a: from.a, names: [from.p[me] ? from.p[me][0] : db.name, ...from.p.filter((x, i) => i !== me && x[1]).map(x => x[0])] };
+      base = { k: from.k || '', t: from.t, r: from.r, g: from.g, solo: from.p.length === 1, n: Math.max(7, from.n), sk: 'tonight', c: from.c, l: from.l, a: from.a, names: [from.p[me] ? from.p[me][0] : db.name, ...from.p.filter((x, i) => i !== me && x[1]).map(x => x[0])] };
     } else if (key === 'own') {
       base = { t: '', r: '', n: 30, sk: 'tonight', c: 'They pick', l: 'paper', a: 'doc', own: true };
+    } else if (key && key.startsWith('c:')) {
+      // A pact from the community list: the same terms, made fresh.
+      const id = key.slice(2);
+      if (!community[id]) { try { await loadSuggested(); } catch (e) { /* handled below */ } }
+      if (token !== routeToken) return;
+      const x = community[id];
+      base = x && { k: '', t: x.t, r: x.r, g: x.g || '', n: x.n, sk: 'tonight', c: x.c, solo: !!x.solo, l: LOOKS.includes(x.l) ? x.l : 'paper', a: Object.prototype.hasOwnProperty.call(ART, x.a) ? x.a : 'doc' };
     } else {
       base = PRESETS.find(p => p.id === key);
     }
     if (!base) return showLost('That pact doesn’t exist. Pick one from the open pacts.');
-    const names = (base.names || [db.name, '']).slice(0, MAX_PEOPLE);
-    draft = { k: base.own ? '' : 'k' in base ? base.k : base.id, t: base.t, r: base.r, n: base.n, sk: base.sk, s: STARTS[base.sk](), c: base.c, baseC: base.c, l: base.l, a: base.a, own: !!base.own, names: names.map(x => x || ''), id: null };
+    const names = (base.names || (base.solo ? [db.name] : [db.name, ''])).slice(0, MAX_PEOPLE);
+    draft = { g: base.g || '', solo: !!base.solo, suggest: true, vis: 'link', k: base.own ? '' : 'k' in base ? base.k : base.id, t: base.t, r: base.r, n: base.n, sk: base.sk, s: STARTS[base.sk](), c: base.c, baseC: base.c, l: base.l, a: base.a, own: !!base.own, names: names.map(x => x || ''), id: null };
     renderSetup();
     show('setup');
     toTop();
@@ -1799,7 +1993,7 @@
     const yours = p && p.p[slot] && !p.p[slot][1] && (mine === undefined ? !p.vo.includes(slot) : mine === slot);
     if (!p || !yours || !canChange(p)) return showLost('This pact can’t be changed now. It may have started, or that line is already signed.');
     const pre = PRESETS.find(x => x.t === p.t);
-    draft = { k: pre ? pre.id : '', t: p.t, r: p.r, n: p.n, sk: null, s: p.s, c: p.c, baseC: p.c, l: p.l, a: p.a, own: false, names: [p.p[slot][0]], id: null, change: { p, slot } };
+    draft = { g: p.g || '', solo: p.p.length === 1, suggest: false, vis: p.vis, k: pre ? pre.id : '', t: p.t, r: p.r, n: p.n, sk: null, s: p.s, c: p.c, baseC: p.c, l: p.l, a: p.a, own: false, names: [p.p[slot][0]], id: null, change: { p, slot } };
     renderSetup();
     show('setup');
     toTop();
@@ -1813,7 +2007,7 @@
     const starts = ['tonight', 'monday', 'month', 'sunday'].map(k => [k, STARTS[k]()])
       .filter(([, t]) => !seen.has(t) && seen.add(t)).sort((a, b) => a[1] - b[1]);
     const chip = c => `<button type="button" class="chip" data-c="${esc(c)}">${esc(c)}</button>`;
-    const top = topPrices(d.k), more = ALL_PRICES.filter(c => !top.includes(c));
+    const top = topPrices(d.k, d.solo), more = ALL_PRICES.filter(c => !top.includes(c));
     const moreOpen = more.includes(d.c);
     views.setup.innerHTML = `
       ${ch ? `<a class="back" href="#${ch.p.id}.${ch.slot}">← Back to the pact</a>` : '<a class="back" href="#open">← All pacts</a>'}
@@ -1823,8 +2017,10 @@
         <form class="main" id="s-form" novalidate>
           <p class="eyebrow2" id="s-when"></p>
           <h1 class="title" id="s-title"></h1>
+          ${ch ? '' : `<div class="chips kinds" id="s-kind" role="group" aria-label="Who signs it"><button type="button" class="chip" data-solo="1" aria-pressed="${d.solo}">Just me</button><button type="button" class="chip" data-solo="0" aria-pressed="${!d.solo}">With friends</button></div>`}
           <dl class="terms">
-            <div><dt>The rule</dt><dd id="s-rule"></dd></div>
+            <div id="s-gwrap" ${d.g ? '' : 'hidden'}><dt>You can</dt><dd id="s-g"></dd></div>
+            <div><dt id="s-rdt">${d.g ? 'Only after' : 'The rule'}</dt><dd id="s-rule"></dd></div>
             <div><dt>How long</dt><dd id="s-len"></dd></div>
             <div><dt>Break it</dt><dd id="s-cons"></dd></div>
           </dl>
@@ -1832,6 +2028,11 @@
           <div class="opts" id="s-opts" ${d.own || ch ? '' : 'hidden'}>
             <label class="field"><span>Name</span><input class="in sm" id="o-t" maxlength="40" placeholder="No sugar" value="${esc(d.t)}"></label>
             <label class="field"><span>The rule</span><input class="in sm" id="o-r" maxlength="140" placeholder="No sugar, no dessert, no exceptions." value="${esc(d.r)}"></label>
+            <div class="field"><span>You can <i class="opt">optional</i></span>
+              <p class="hint">Make it a deal: “You can do this, only after the rule.”</p>
+              <div class="chips" id="o-gc">${REWARDS.map(x => `<button type="button" class="chip" data-g="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+              <input class="in sm" id="o-g" maxlength="140" placeholder="Or write your own, like Watch YouTube" value="${esc(d.g)}">
+            </div>
             <div class="field"><span>How long</span>
               <div class="chips" id="o-n">${lens.map(n => `<button type="button" class="chip" data-n="${n}">${lenText(n)}</button>`).join('')}<input class="chip-in" id="o-nn" type="number" min="7" max="90" inputmode="numeric" placeholder="Days" aria-label="Number of days, 7 to 90"></div>
             </div>
@@ -1852,10 +2053,12 @@
           </fieldset>
           <p class="quiet-note">${signed.length ? `Changing it cancels ${esc(joinNames(signed))}’s signature. They read the new version and sign again.` : 'Everyone reads the new version before they sign.'}</p>` : `
           <fieldset class="who">
-            <legend>Who’s in</legend>
-            <div class="names" id="s-names">${d.names.map((v, i) => nameField(i, v)).join('')}</div>
-            <button type="button" class="linkish" id="s-add" ${d.names.length >= MAX_PEOPLE ? 'hidden' : ''}>+ Add someone</button>
-          </fieldset>`}
+            <legend>${d.solo ? 'Signed by' : 'Who’s in'}</legend>
+            <div class="names" id="s-names">${(d.solo ? d.names.slice(0, 1) : d.names).map((v, i) => nameField(i, v)).join('')}</div>
+            ${d.solo ? '' : `<button type="button" class="linkish" id="s-add" ${d.names.length >= MAX_PEOPLE ? 'hidden' : ''}>+ Add someone</button>`}
+          </fieldset>
+          <label class="check"><input type="checkbox" id="s-suggest" ${d.suggest ? 'checked' : ''}><span><b>Suggest it to the community</b>Only its name, rule, length and price, never names or signatures. Once approved, anyone can start it from the homepage.</span></label>
+          ${d.solo ? `<label class="check"><input type="checkbox" id="s-private" ${d.vis === 'private' ? 'checked' : ''}><span><b>Keep it private</b>Only you can open it, even if someone has the link.</span></label>` : ''}`}
           ${signingHTML('s', 'You')}
           <p class="err" id="s-err" role="alert"></p>
           <button class="btn primary big" id="s-go" type="submit">${ch ? 'Sign the new version' : 'Sign it'}</button>
@@ -1875,6 +2078,10 @@
     const rEl = $('s-rule');
     rEl.textContent = rule || 'Write the rule under Customize.';
     rEl.classList.toggle('empty', !rule);
+    const g = d.g.trim();
+    $('s-gwrap').hidden = !g;
+    $('s-g').textContent = g;
+    $('s-rdt').textContent = g ? 'Only after' : 'The rule';
     $('s-len').textContent = spanText(d.s, d.n);
     $('s-cons').textContent = d.c;
     const pw = views.setup.querySelector('[data-panel-when]');
@@ -1884,6 +2091,7 @@
     press('#o-n .chip', b => +b.dataset.n === d.n);
     press('#o-s .chip', b => +b.dataset.t === d.s);
     press('#o-c .chip, #o-c2 .chip', b => b.dataset.c === d.c);
+    press('#o-gc .chip', b => b.dataset.g === d.g);
     updateWhen();
   }
 
@@ -1906,6 +2114,30 @@
     $('s-tweak').addEventListener('click', () => openOpts($('s-opts').hidden));
     $('o-t').addEventListener('input', e => { d.t = e.target.value; updateSetup(); });
     $('o-r').addEventListener('input', e => { d.r = e.target.value; updateSetup(); });
+    $('o-g').addEventListener('input', e => { d.g = e.target.value; updateSetup(); });
+    $('o-gc').addEventListener('click', e => {
+      const b = e.target.closest('.chip');
+      if (!b) return;
+      d.g = d.g === b.dataset.g ? '' : b.dataset.g;
+      $('o-g').value = d.g;
+      updateSetup();
+    });
+    // Just me or with friends: the form redraws, keeping the names typed so far.
+    if ($('s-kind')) $('s-kind').addEventListener('click', e => {
+      const b = e.target.closest('.chip');
+      if (!b || (b.dataset.solo === '1') === d.solo) return;
+      const typed = [...$('s-names').querySelectorAll('input')].map(x => x.value);
+      d.names = d.solo ? [typed[0] || '', ...d.names.slice(1)] : typed;
+      d.solo = b.dataset.solo === '1';
+      if (!d.solo && d.names.length < 2) d.names.push('');
+      // A price picked from the other list's first choice follows the switch.
+      if (!d.k && d.c === (d.solo ? OWN_PRICES : SELF_PRICES)[0]) d.c = d.baseC = (d.solo ? SELF_PRICES : OWN_PRICES)[0];
+      const open = !$('s-opts').hidden;
+      renderSetup();
+      if (open) openOpts(true);
+    });
+    if ($('s-suggest')) $('s-suggest').addEventListener('change', e => { d.suggest = e.target.checked; });
+    if ($('s-private')) $('s-private').addEventListener('change', e => { d.vis = e.target.checked ? 'private' : 'link'; });
     $('o-n').addEventListener('click', e => {
       const b = e.target.closest('.chip');
       if (!b) return;
@@ -1969,13 +2201,13 @@
     if (d.id) return;
     const err = $('s-err');
     const me = $('s-n0').value.trim();
-    const friends = [...$('s-names').querySelectorAll('input')].slice(1).map(x => x.value.trim()).filter(Boolean);
+    const friends = d.solo ? [] : [...$('s-names').querySelectorAll('input')].slice(1).map(x => x.value.trim()).filter(Boolean);
     const ch = d.change, old = ch && ch.p;
-    const same = ch && d.t.trim() === old.t && d.r.trim() === old.r && d.n === old.n && (d.sk ? STARTS[d.sk]() : d.s) === old.s && d.c === old.c;
+    const same = ch && d.t.trim() === old.t && d.r.trim() === old.r && d.g.trim() === (old.g || '') && d.n === old.n && (d.sk ? STARTS[d.sk]() : d.s) === old.s && d.c === old.c;
     const problem = !d.t.trim() ? 'Give your pact a name under Customize.'
       : !d.r.trim() ? 'Write the rule under Customize.'
       : !me ? 'Add your name.'
-      : !ch && !friends.length ? 'Add the name of a friend to sign it with.'
+      : !ch && !d.solo && !friends.length ? 'Add the name of a friend to sign it with, or choose Just me.'
       : same ? 'Nothing is different yet. Change something, or go back and sign it as it is.'
       : !setupPad.has() ? 'Sign on the line first.' : '';
     if (problem) {
@@ -1995,8 +2227,8 @@
     let p;
     try {
       p = ch
-        ? await changePact(old, ch.slot, { t: d.t.trim(), r: d.r.trim(), n: d.n, s: d.s, c: d.c }, me, setupPad.value())
-        : await createPact({ v: 1, id: newId(), k: d.k, t: d.t.trim(), r: d.r.trim(), n: d.n, u: 'day', s: d.s, c: d.c, a: d.a, l: d.l, p: [[me, now, setupPad.value()], ...friends.map(f => [f, 0])], b: [], e: [] });
+        ? await changePact(old, ch.slot, { t: d.t.trim(), r: d.r.trim(), g: d.g.trim(), n: d.n, s: d.s, c: d.c }, me, setupPad.value())
+        : await createPact({ v: 1, id: newId(), k: d.k, t: d.t.trim(), r: d.r.trim(), g: d.g.trim(), vis: d.solo ? d.vis : 'link', suggest: d.suggest, n: d.n, u: 'day', s: d.s, c: d.c, a: d.a, l: d.l, p: [[me, now, setupPad.value()], ...friends.map(f => [f, 0])], b: [], e: [] });
     } catch (ex) {
       console.warn(ex);
       go.disabled = false;
@@ -2008,6 +2240,8 @@
     save();
     d.id = p.id;
     renderMine();
+    // Offered to the community for review. Never holds up the pact itself.
+    if (!ch && d.suggest) suggestPact(p).catch(ex => console.warn('Couldn’t suggest it:', ex));
 
     // The form turns into the contract. Remember where the drawing and the signature were on
     // screen, let everything else fade, then let both travel to their places on the document.
@@ -2020,7 +2254,14 @@
     history.replaceState(null, '', pactHref(p));
     // After a change, it goes back to whoever's signature it cancelled.
     const redo = p.vo.map(i => p.p[i][0]), back = p.vo.length === 1 ? p.vo[0] : -1;
-    renderLedger(p, shareHTML(ch ? {
+    renderLedger(p, !ch && d.solo ? (p.vis === 'private'
+      ? `<div class="box"><h2>Signed. It’s yours.</h2><p>It starts ${esc(startPhrase(startOf(p)))}. Only you can open it. If you slip, come back here and press “I broke it”.</p></div>`
+      : shareHTML({
+        heading: 'Signed. Want a witness?',
+        sub: `It starts ${startPhrase(startOf(p))}. Send it to someone who’ll keep you honest. They can read it; only you signed it.`,
+        msg: inviteMsg(p),
+        link: linkFor(p),
+      })) + saveHTML('l') : shareHTML(ch ? {
       heading: redo.length ? `Send it back to ${joinNames(redo)}` : 'Send it on',
       sub: redo.length ? `Your changes cancel ${joinNames(redo)}’s signature. They read the new version and sign again.` : 'They open the link and sign.',
       msg: redo.length ? inviteMsg(p, back) : inviteMsg(p),
@@ -2324,10 +2565,10 @@
     if (newSeal) { db.sealed[p.id] = p.ver + 1; save(); }
     // A message box that's already open covers sending, so the send button waits until it's closed.
     const acts = (ph === 'active' && signedMe && joinOf(p, me) <= Date.now() ? '<button class="btn warn" type="button" id="l-broke">I broke it</button>' : '')
-      + (panel ? '' : waiting.length && canJoin(p)
+      + (panel || p.vis === 'private' ? '' : waiting.length && canJoin(p)
         ? `<button class="btn" type="button" id="l-resend">${waiting.length > 2 ? 'Send the invite again' : `Send it to ${esc(joinNames(waiting))} again`}</button>`
         : `<button class="btn" type="button" id="l-update">${p.cloud ? 'Share the link' : 'Send an update'}</button>`)
-      + (signedMe && canJoin(p) && p.p.length < MAX_PEOPLE ? '<button class="btn" type="button" id="l-add">Add someone</button>' : '');
+      + (signedMe && canJoin(p) && p.p.length > 1 && p.p.length < MAX_PEOPLE ? '<button class="btn" type="button" id="l-add">Add someone</button>' : '');
     views.ledger.dataset.id = p.id;
     views.ledger.innerHTML = `
       <div class="doc-wrap">
@@ -2574,6 +2815,75 @@
   }
 
   /* ---------- Clock and router ---------- */
+  /* ---------- Reviewing community suggestions (#admin). Only accounts the server's rules name
+     as admin can list pending ones or change a status; everyone else sees "not an admin". ---------- */
+  async function showAdmin(token) {
+    show('admin');
+    toTop();
+    const v = views.admin;
+    v.innerHTML = '<p class="loading">Opening review…</p>';
+    if (!await ready) { v.innerHTML = '<div class="box"><h2>Can’t reach the Pacts server</h2><p>Try again in a minute.</p></div>'; return; }
+    if (token !== routeToken) return;
+    const { auth, A } = cloud.fb;
+    const u = auth.currentUser;
+    if (u && !u.isAnonymous) return renderAdmin('pending', token);
+    v.innerHTML = `<a class="back" href="#">← Pacts</a><div class="box"><h2>Review suggestions</h2><p>Only the Pacts admin can review. Sign in with Google to continue.</p><p class="err" id="ad-err" role="alert"></p><div class="row"><button class="btn primary" type="button" id="ad-in">Sign in with Google</button></div></div>`;
+    $('ad-in').addEventListener('click', async () => {
+      try {
+        // A guest account here keeps its pacts by becoming the Google account, when it can.
+        await signInWith('google');
+        renderAdmin('pending', routeToken);
+      } catch (e) {
+        console.warn(e);
+        $('ad-err').textContent = 'Sign-in didn’t finish. Google sign-in has to be turned on for the Pacts Firebase project.';
+      }
+    });
+  }
+  async function renderAdmin(status, token) {
+    const v = views.admin, { fs, F, auth, A } = cloud.fb;
+    const out = () => { const b = $('ad-out'); if (b) b.addEventListener('click', async () => { await A.signOut(auth); syncUser(); location.hash = ''; }); };
+    let rows;
+    try {
+      const got = await F.getDocs(F.query(F.collection(fs, SUGGEST_COL), F.where('status', '==', status), F.limit(200)));
+      rows = got.docs.map(x => [x.id, x.data()]);
+    } catch (e) {
+      console.warn(e);
+      if (token !== routeToken) return;
+      v.innerHTML = `<a class="back" href="#">← Pacts</a><div class="box"><h2>Not an admin</h2><p>${esc(cloud.email || 'This account')} can’t review suggestions.</p><div class="row"><button class="btn" type="button" id="ad-out">Sign out</button></div></div>`;
+      return out();
+    }
+    if (token !== routeToken) return;
+    const ms = x => x && x.toMillis ? x.toMillis() : 0;
+    rows.sort((a, b) => ms(b[1].at) - ms(a[1].at));
+    const label = { pending: 'Pending', approved: 'Approved', denied: 'Denied' };
+    v.innerHTML = `
+      <a class="back" href="#">← Pacts</a>
+      <h1 class="title">Review suggestions</h1>
+      <p class="quiet-note">Signed in as ${esc(cloud.email || '')}. <button type="button" class="linkish quiet" id="ad-out">Sign out</button></p>
+      <div class="chips" id="ad-tabs">${Object.entries(label).map(([k, t]) => `<button type="button" class="chip" data-s="${k}" aria-pressed="${k === status}">${t}</button>`).join('')}</div>
+      ${rows.length ? `<ul class="review">${rows.map(([id, x]) => `
+        <li class="box" data-id="${esc(id)}">
+          <p class="eyebrow2">${x.solo ? 'Just you' : 'With friends'} · ${esc(lenText(x.n))}${x.at ? ` · sent ${esc(fmtStamp(ms(x.at)))}` : ''}</p>
+          <h2>${esc(x.t)}</h2>
+          <dl class="terms">${x.g ? `<div><dt>You can</dt><dd>${esc(x.g)}</dd></div>` : ''}<div><dt>${x.g ? 'Only after' : 'The rule'}</dt><dd>${esc(x.r)}</dd></div><div><dt>Break it</dt><dd>${esc(x.c)}</dd></div></dl>
+          <div class="row">${status !== 'approved' ? '<button class="btn primary" type="button" data-to="approved">Approve</button>' : ''}${status !== 'denied' ? '<button class="btn" type="button" data-to="denied">Deny</button>' : ''}${status !== 'pending' ? '<button class="btn" type="button" data-to="pending">Back to pending</button>' : ''}</div>
+        </li>`).join('')}</ul>` : `<p class="quiet-note">Nothing ${status} right now.</p>`}`;
+    out();
+    $('ad-tabs').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) renderAdmin(b.dataset.s, routeToken); });
+    for (const b of v.querySelectorAll('[data-to]')) b.addEventListener('click', async () => {
+      const li = b.closest('li'), id = li.dataset.id, to = b.dataset.to;
+      b.disabled = true;
+      try {
+        await F.updateDoc(F.doc(fs, SUGGEST_COL, id), { status: to, rv: F.serverTimestamp() });
+        const x = rows.find(r => r[0] === id)[1];
+        if (to === 'approved') community[id] = { ...x, at: ms(x.at) }; else delete community[id];
+        renderSuggested();
+        li.remove();
+        toast(to === 'approved' ? 'Approved. It’s on the homepage.' : to === 'denied' ? 'Denied.' : 'Moved back to pending.');
+      } catch (e) { console.warn(e); b.disabled = false; toast('Couldn’t save that. Try again.'); }
+    });
+  }
+
   function tick() {
     const [h, m, s] = clock(midnight() - Date.now());
     $('count').innerHTML = `${digits(h)}<span class="sep">:</span>${digits(m)}<span class="sep">:</span>${digits(s)}`;
@@ -2601,6 +2911,8 @@
     if (h.startsWith('p-')) return CLOUD_ID.test(h.slice(2)) && !db.pacts[h.slice(2)] ? showCloud(h.slice(2), false, token) : showLedger(h.slice(2));
     if (h.startsWith('change-')) return showChange(h.slice(7), token);
     if (h === 'account') return showAccount('', token);
+    if (h === 'admin') return showAdmin(token);
+    if (h.startsWith('use-')) return showSetup(`c:${h.slice(4)}`, null, token);
     if (h === 'privacy') { show('privacy'); return toTop(); }
     const onServer = h.match(/^(preview-)?([a-z0-9]{10})(?:\.(\d))?$/);
     if (onServer) return showCloud(onServer[2], !!onServer[1], token, onServer[3] ? +onServer[3] : -1);
@@ -2615,6 +2927,13 @@
 
   for (const el of document.querySelectorAll('[data-email]')) el.hidden = el.dataset.email !== (EMAIL_SIGNIN ? 'on' : 'off');
   renderCards();
+  $('filters').addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    $('cards').dataset.f = b.dataset.f;
+    press('#filters .chip', x => x === b);
+  });
+  loadSuggested().catch(() => { /* no list until the server allows it; the section stays hidden */ });
   renderExample();
   tick();
   setInterval(tick, 1000);

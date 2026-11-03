@@ -16,6 +16,17 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    // Who may review community suggestions: a Google account with one of these verified emails,
+    // or any account given the custom claim admin: true.
+    function isAdmin() {
+      return signedIn() && (request.auth.token.get('admin', false) == true
+        || (request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '') in ['phonepactapp@gmail.com']));
+    }
+    function art(a) { return a in ['phone', 'bars', 'sun', 'link', 'glass', 'wifi', 'doc', 'vape', 'leaf', 'reel', 'bed', 'plate', 'dumbbell', 'book', 'shoe']; }
+    function optText(d, k, max) { return !(k in d) || text(d[k], max); }
+    // A pact marked private (personal pacts only) opens only for whoever made it.
+    function canRead(p) { return p.get('vis', 'link') == 'link' || (signedIn() && p.by == request.auth.uid); }
+    function readable(id) { return canRead(get(pactPath(id)).data); }
     function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
     function pactPath(id) { return /databases/$(database)/documents/pacts/$(id); }
     function slotPath(id, s) { return /databases/$(database)/documents/pacts/$(id)/slots/$(s); }
@@ -30,6 +41,7 @@ service cloud.firestore {
       let d = request.resource.data;
       let o = resource.data;
       return exists(memberPath(id))
+        && o.names.size() > 1
         && d.diff(o).affectedKeys().hasOnly(['names'])
         && d.names is list
         && d.names.size() == o.names.size() + 1
@@ -56,33 +68,40 @@ service cloud.firestore {
       let o = resource.data;
       let spot = slotPath(id, string(getAfter(memberPath(id)).data.slot));
       return o.s > request.time.toMillis()
-        && d.diff(o).affectedKeys().hasOnly(['t', 'r', 'n', 's', 'c', 'ver', 'ch', 'was'])
+        && d.diff(o).affectedKeys().hasOnly(['t', 'r', 'g', 'n', 's', 'c', 'ver', 'ch', 'was'])
+        && optText(d, 'g', 140)
         && d.ver == o.get('ver', 0) + 1
         && text(d.t, 40) && text(d.r, 140) && text(d.c, 80) && text(d.ch, 30)
         && d.n is int && d.n >= 1 && d.n <= 90
         && d.s is int && d.s > request.time.toMillis() - 86400000
-        && d.was == { 't': o.t, 'r': o.r, 'n': o.n, 's': o.s, 'c': o.c }
+        && (d.was == { 't': o.t, 'r': o.r, 'n': o.n, 's': o.s, 'c': o.c, 'g': o.get('g', '') }
+          || d.was == { 't': o.t, 'r': o.r, 'n': o.n, 's': o.s, 'c': o.c })
         && getAfter(spot).data.uid == request.auth.uid
         && getAfter(spot).data.get('ver', 0) == d.ver;
     }
 
     match /pacts/{id} {
       // The link is the key: holding it is enough to read the pact and everything on it.
-      allow get: if true;
+      allow get: if canRead(resource.data);
       allow list: if false;
       allow create: if signedIn()
         && id.matches('^[a-z0-9]{10}$')
-        && request.resource.data.keys().hasOnly(['v', 't', 'r', 'n', 's', 'c', 'a', 'l', 'names', 'by', 'at'])
+        && request.resource.data.keys().hasOnly(['v', 't', 'r', 'g', 'n', 's', 'c', 'a', 'l', 'names', 'by', 'at', 'vis', 'suggest'])
+        && optText(request.resource.data, 'g', 140)
+        && (!('suggest' in request.resource.data) || request.resource.data.suggest is bool)
+        // Only a personal pact (one name) can be private.
+        && (!('vis' in request.resource.data) || request.resource.data.vis == 'link'
+            || (request.resource.data.vis == 'private' && request.resource.data.names.size() == 1))
         && request.resource.data.v == 2
         && text(request.resource.data.t, 40)
         && text(request.resource.data.r, 140)
         && text(request.resource.data.c, 80)
         && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 90
         && request.resource.data.s is int
-        && request.resource.data.a in ['phone', 'bars', 'sun', 'link', 'glass', 'wifi', 'doc', 'vape', 'leaf', 'reel', 'bed', 'plate', 'dumbbell']
+        && art(request.resource.data.a)
         && request.resource.data.l in ['ink', 'paper', 'stone', 'accent']
         && request.resource.data.names is list
-        && request.resource.data.names.size() >= 2 && request.resource.data.names.size() <= 10
+        && request.resource.data.names.size() >= 1 && request.resource.data.names.size() <= 10
         && request.resource.data.by == request.auth.uid
         && request.resource.data.at == request.time;
       allow update: if signedIn() && (addsName(id) || changesTerms(id));
@@ -90,7 +109,7 @@ service cloud.firestore {
 
       // One document per person: '0' is the creator, '1' to '9' everyone else, in the order they were named.
       match /slots/{slot} {
-        allow read: if true;
+        allow read: if readable(id);
         allow create: if signedIn()
           && slot.matches('^[0-9]$')
           && int(slot) < pactAfter(id).names.size()
@@ -122,7 +141,7 @@ service cloud.firestore {
 
       // Id is "<slot>_<day>", so the same day can only be recorded once.
       match /breaks/{key} {
-        allow read: if true;
+        allow read: if readable(id);
         allow create: if signedIn()
           && request.resource.data.keys().hasOnly(['slot', 'day', 'at'])
           && request.resource.data.slot is int && request.resource.data.day is int
@@ -136,7 +155,7 @@ service cloud.firestore {
 
       // "Go again" or "I'm done", one per person, changeable.
       match /ends/{slot} {
-        allow read: if true;
+        allow read: if readable(id);
         allow create, update: if signedIn()
           && request.resource.data.keys().hasOnly(['choice', 'at'])
           && request.resource.data.choice in ['again', 'done']
@@ -144,6 +163,27 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
         allow delete: if signedIn() && madeIt(id);
       }
+    }
+
+    // Community suggestions: a pact's terms only (no names, signatures, uids or dates), waiting for
+    // review. Anyone can list the approved ones; only an admin sees the rest or changes a status.
+    match /suggestions/{id} {
+      allow get, list: if resource.data.status == 'approved' || isAdmin();
+      allow create: if signedIn()
+        && id.matches('^[a-z0-9]{10}$')
+        && request.resource.data.keys().hasOnly(['t', 'r', 'g', 'c', 'n', 'a', 'l', 'solo', 'status', 'at'])
+        && request.resource.data.status == 'pending'
+        && text(request.resource.data.t, 40) && text(request.resource.data.r, 140) && text(request.resource.data.c, 80)
+        && optText(request.resource.data, 'g', 140)
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 90
+        && art(request.resource.data.a)
+        && request.resource.data.l in ['ink', 'paper', 'stone', 'accent']
+        && request.resource.data.solo is bool
+        && request.resource.data.at == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'rv'])
+        && request.resource.data.status in ['pending', 'approved', 'denied'];
+      allow delete: if isAdmin();
     }
 
     // Each person's own list of pacts, for "Your pacts" on any device.
