@@ -119,7 +119,10 @@
   .nav { min-width: 0; }
   .nav a { flex-shrink: 0; }
   #nav-acct { flex-shrink: 1; min-width: 4em; max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
-  #nav-acct.who { text-transform: none; letter-spacing: 0; }
+  #nav-acct.who { display: inline-flex; align-items: center; gap: 7px; align-self: center; text-transform: none; letter-spacing: 0; font: 600 14px/1 var(--display); }
+  #nav-acct .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* A round avatar: the app's colour and initials, or the member's photo. */
+  .av { display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; font-family: var(--serif); font-weight: 400; letter-spacing: .02em; line-height: 1; object-fit: cover; }
 
   /* Countdown */
   .hero { padding-block: clamp(10px, 2.5vw, 32px) clamp(28px, 4vw, 44px); }
@@ -406,6 +409,17 @@
   .acct-pw .or { margin: 6px 0 0; font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   .acct .note { margin: 0; color: var(--accent-text); font-weight: 600; }
   .acct-mine { max-width: 560px; margin-top: 28px; }
+  .prof-top { display: flex; align-items: center; gap: 16px; }
+  .prof-who { min-width: 0; flex: 1; }
+  .box .prof-name { margin: 0; font: 800 clamp(1.5rem, 6vw, 1.9rem)/1.1 var(--display); overflow-wrap: anywhere; }
+  .prof-mail { margin: 6px 0 0; font: 400 13px/1.3 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+  .badge { flex: none; align-self: flex-start; padding: 6px 9px; background: var(--ink); color: var(--on-ink); font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .synced { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--accent-text); font-weight: 700; }
+  .synced svg { flex: none; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin: 0; border-top: 1.5px solid var(--ink); }
+  .facts > div { padding: 12px 0 0; }
+  .facts dt { font: 500 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .facts dd { margin: 4px 0 0; font: 800 1.35rem/1.2 var(--display); }
   .save .in { flex: 1 1 14rem; width: auto; }
   .send-links { display: flex; flex-wrap: wrap; gap: 8px 22px; font: 500 13px/1.4 var(--mono); }
   .send-links a { color: var(--accent-text); text-underline-offset: 3px; }
@@ -575,7 +589,7 @@
         <li>If you sign in: your email, and the name Google or Apple shares, kept with your account.</li>
       </ul>
       <h2>Where it’s kept</h2>
-      <p>Pacts are stored with Google Firebase in the United States, in the same project as the PhonePact app. Pacts made before 3 November 2026 stay in an older, separate project, where their links still open them. The first time you sign, Firebase gives you a guest account, so nobody needs a password. Signing in with Google, Apple or an email and password turns that into your PhonePact account, the same one the app uses, so you can open your pacts on any phone. This browser also remembers your name, your sign-in, a copy of the pacts you’re in (so they open straight away), and your answer to the honesty question.</p>
+      <p>Pacts are stored with Google Firebase in the United States, in the same project as the PhonePact app. Pacts made before 3 November 2026 stay in an older, separate project, where their links still open them. The first time you sign, Firebase gives you a guest account, so nobody needs a password. Signing in with Google, Apple or an email and password turns that into your PhonePact account, the same one the app uses, so you can open your pacts on any phone. Signed in, this page shows you your own name, avatar, supporter status, pact point and number of circles from the app, read from your account each time and not kept here. This browser also remembers your name, your sign-in, a copy of the pacts you’re in (so they open straight away), and your answer to the honesty question.</p>
       <p>If the Pacts server can’t be reached, a pact travels inside its link instead (names, dates and the record, but not signatures) and lives in the browsers of the people in it.</p>
       <h2>Who can see it</h2>
       <p>A personal pact you mark private opens only for you, in the browser you signed it in. Anyone else with a pact’s link can open it and see everything on it: the names, signatures, dates and record. The links are long random codes, so share them only with the people in the pact. Your list of pacts is yours alone. So is your email: nobody in a pact sees it. The honesty question never leaves this browser.</p>
@@ -1129,8 +1143,59 @@
     cloud.anon = !u || u.isAnonymous;
     lastUid = cloud.uid;
     try { if (cloud.uid) localStorage.setItem(UID_KEY, cloud.uid); else localStorage.removeItem(UID_KEY); } catch (e) { /* this visit only */ }
+    if (cloud.anon) { profileFor = null; profileAsk = null; cloud.profile = undefined; }
+    else if (cloud.uid !== profileFor) loadProfile();
     renderAccountLink();
   }
+  // The signed-in person's own PhonePact profile, from users/{uid} (only its owner can read it):
+  // the name, avatar, supporter state, pact point and number of circles the app keeps. Shown to
+  // that person only; never stored in this browser or written anywhere. undefined until read,
+  // null for an account that hasn't used the app.
+  let profileFor = null, profileAsk = null;
+  function loadProfile() {
+    if (cloud.anon || !cloud.uid) return Promise.resolve(null);
+    if (profileFor === cloud.uid && profileAsk) return profileAsk;
+    const uid = profileFor = cloud.uid, { fs, F } = cloud.fb;
+    cloud.profile = undefined;
+    profileAsk = F.getDoc(F.doc(fs, 'users', uid)).then(snap => {
+      if (uid !== cloud.uid) return null;
+      const d = snap.exists() ? snap.data() : null;
+      cloud.profile = d && {
+        name: typeof d.displayName === 'string' ? d.displayName.trim() : '',
+        nick: typeof d.nickname === 'string' ? d.nickname.trim() : '',
+        avatar: d.avatar && typeof d.avatar === 'object' ? d.avatar : null,
+        supporter: d.subscriptionActive === true || !!(d.supporter && d.supporter.active === true),
+        pact: Number.isFinite(d.pactMinutes) && d.pactMinutes > 0 ? d.pactMinutes : 0,
+        circles: Array.isArray(d.circleIds) ? d.circleIds.length : 0,
+      };
+      renderAccountLink();
+      return cloud.profile;
+    }).catch(e => {
+      console.warn('Couldn’t read the PhonePact profile:', e);
+      if (uid === cloud.uid) { profileFor = null; profileAsk = null; cloud.profile = null; }
+      return null;
+    });
+    return profileAsk;
+  }
+  // Avatars as the app draws them (AVATAR_PRESETS in its src/components/AvatarArt.tsx): a colour
+  // with initials, or the member's own photo.
+  const AVATAR_COLORS = { dawn: ['#C67B5C', '#FBF3EC'], tide: ['#4E7C8B', '#EAF3F4'], grove: ['#5C7A54', '#EEF4EA'], ember: ['#A8503E', '#FBEEE9'], dusk: ['#5E5A7D', '#EFEDF6'], stone: ['#6B7069', '#EEF0ED'] };
+  const initialsOf = s => String(s || '').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  function avatarHTML(size) {
+    const p = cloud.profile, a = p && p.avatar;
+    if (a && a.kind === 'photo' && typeof a.uri === 'string' && /^data:image\/(png|jpe?g|webp);base64,[a-z0-9+/=]+$/i.test(a.uri)) {
+      return `<img class="av" src="${a.uri}" alt="" width="${size}" height="${size}">`;
+    }
+    const [bg, ink] = AVATAR_COLORS[a && a.kind === 'preset' && a.id] || AVATAR_COLORS.dawn;
+    const letters = initialsOf(p && (p.name || p.nick) || cloud.name || cloud.email);
+    return `<span class="av" aria-hidden="true" style="width:${size}px;height:${size}px;background:${bg};color:${ink};font-size:${Math.round(size * .4)}px">${esc(letters)}</span>`;
+  }
+  // The short name: the app's nickname, else the first word of a full name, else the email's start.
+  const firstName = () => {
+    const p = cloud.profile;
+    return p && p.nick || String(p && p.name || cloud.name || '').split(/\s+/)[0] || String(cloud.email || '').replace(/@.*/, '') || 'Account';
+  };
+  const hoursText = m => `${Math.floor(m / 60) ? `${Math.floor(m / 60)}h` : ''}${m % 60 ? `${Math.floor(m / 60) ? ' ' : ''}${m % 60}m` : ''}`;
   const ready = startCloud().catch(err => { console.warn('Pacts is running without its server:', err); return false; });
 
   // Writing needs the Firebase code and an account. The account is an invisible guest one, made
@@ -2021,11 +2086,13 @@
   function renderAccountLink() {
     const a = $('nav-acct');
     if (!a) return;
-    const who = cloud.anon ? '' : cloud.name || cloud.email || 'Account';
     a.hidden = noServer;
-    a.textContent = who || 'Sign in';
-    a.classList.toggle('who', !!who);
-    if (who) a.title = cloud.email || who; else a.removeAttribute('title');
+    a.classList.toggle('who', !cloud.anon);
+    if (cloud.anon) { a.textContent = 'Sign in'; a.removeAttribute('title'); a.removeAttribute('aria-label'); return; }
+    // Signed in: your avatar and first name, as the app shows you.
+    a.innerHTML = `${avatarHTML(22)}<span class="nm">${esc(firstName())}</span>`;
+    a.title = cloud.email || firstName();
+    a.setAttribute('aria-label', `Your account: ${firstName()}`);
   }
   function showHome(anchor) {
     show('home');
@@ -2859,10 +2926,26 @@
     } else if (!cloud.anon) {
       const note = accountNote;
       accountNote = '';
+      // Your own PhonePact profile, so it's plain this is the same account as the app.
+      await loadProfile();
+      if (stale()) return;
+      const p = cloud.profile;
+      const facts = p ? [p.pact ? ['Daily pact point', hoursText(p.pact)] : null, p.circles ? ['Circles', `In ${p.circles} circle${p.circles === 1 ? '' : 's'}`] : null].filter(Boolean) : [];
       el.innerHTML = `<a class="back" href="#">← Pacts</a>
-        <div class="box acct">
-          <h2>Signed in</h2>
-          <p class="sub">As <b>${esc(cloud.name || cloud.email || 'your account')}</b>${cloud.name && cloud.email ? ` (${esc(cloud.email)})` : ''}. Pacts you make or sign here are saved to this account.</p>
+        <div class="box acct prof">
+          <div class="prof-top">
+            ${avatarHTML(64)}
+            <div class="prof-who">
+              <h2 class="prof-name">${esc(p && p.name || cloud.name || firstName())}</h2>
+              ${cloud.email ? `<p class="prof-mail">${esc(cloud.email)}</p>` : ''}
+            </div>
+            ${p && p.supporter ? '<span class="badge">Supporter</span>' : ''}
+          </div>
+          ${p ? `<p class="synced"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Synced with your PhonePact app</p>`
+            : `<p class="sub">Get the PhonePact app to add your circle. Sign in there with this same account.</p>
+               <div class="row"><a class="btn" href="https://apps.apple.com/us/app/phonepact/id6786930042">App Store</a><a class="btn" href="https://play.google.com/store/apps/details?id=com.getphonepact.phonepact">Google Play</a></div>`}
+          ${facts.length ? `<dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+          <p class="sub">Pacts you make or sign here are saved to this account.</p>
           ${note ? `<p class="note" role="status">${esc(note)}</p>` : ''}
           <div class="row"><button class="btn" type="button" id="a-out">Sign out</button></div>
         </div>
