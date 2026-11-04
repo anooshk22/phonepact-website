@@ -64,7 +64,7 @@
   }
   let earlyPact = null;
   {
-    const link = location.hash.match(/^#(?:preview-)?([a-z0-9]{10})(?:\.\d)?$/);
+    const link = location.hash.match(/^#(?:preview-)?((?:p2-)?[a-z0-9]{10})(?:\.\d)?$/);
     // A local copy first checks for the local test server instead (see server in the page script).
     if (link && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) earlyPact = { id: link[1], ask: askForPact(PACTS_DOCS, link[1]) };
   }
@@ -878,7 +878,8 @@
   function clean(o) {
     const str = (x, max) => typeof x === 'string' ? x.trim().slice(0, max) : '';
     const num = (x, lo, hi) => Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x))) : lo;
-    if (!o || (o.v !== 1 && o.v !== 2) || typeof o.id !== 'string' || !/^[a-z0-9]{4,16}$/.test(o.id)) throw new Error('not a pact');
+    if (!o || (o.v !== 1 && o.v !== 2) || typeof o.id !== 'string'
+        || (!/^[a-z0-9]{4,16}$/.test(o.id) && !(o.v === 2 && /^p2-[a-z0-9]{10}$/.test(o.id)))) throw new Error('not a pact');
     const p = {
       v: o.v, id: o.id, k: PRESETS.some(x => x.id === o.k) ? o.k : '',
       t: str(o.t, 40) || 'A pact', r: str(o.r, 140), g: str(o.g, 140), n: num(o.n, 1, 90), u: 'day',
@@ -997,7 +998,7 @@
   const dec = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0))));
   const ON_SITE = /(^|\.)getphonepact\.com$|^localhost$|^127\.0\.0\.1$|\.github\.io$/.test(location.hostname);
   const BASE = ON_SITE ? location.origin + location.pathname : 'https://getphonepact.com/pacts/';
-  const CLOUD_ID = /^[a-z0-9]{10}$/;
+  const CLOUD_ID = /^(?:p2-)?[a-z0-9]{10}$/;
   /* Without a server the link has to carry the pact, so it is packed tight: a preset travels as
      its name, only what differs from it is spelled out, and signature drawings stay on the
      signer's phone (the other side sees the name). Only letters, digits and . _ ~ - appear. */
@@ -1045,7 +1046,7 @@
       e: ends.split('_').filter(Boolean).map(x => [+x[0], x[1] === 'a' ? 'again' : 'done', n36(x.slice(2)) * 1000]),
     });
   }
-  // Server pacts get a 10-character link; the rest get the packed one above.
+  // Server pacts get a short ID; the rest get the packed link above.
   // A link made for one particular person opens on their line: ".3" after a server id, or "j3." before a packed pact.
   const linkFor = (p, slot = -1) => p.cloud ? `${BASE}#${p.id}${slot >= 0 ? `.${slot}` : ''}` : `${BASE}#j${slot >= 0 ? slot : ''}.${pack(p)}`;
   const shown = link => link.replace(/^https:\/\/(?=getphonepact\.com)/, '');
@@ -1334,7 +1335,7 @@
     let found = foundIn(await answerOf(ask), PACTS_COL);
     if (!found[id]) {
       // Not in this project: maybe a pact from before the move to shared accounts.
-      if (!SHARED_ACCOUNTS || (await server).emulator) return null;
+      if (id.startsWith('p2-') || !SHARED_ACCOUNTS || (await server).emulator) return null;
       found = foundIn(await answerOf(askForPact(OLD_DOCS, id, {}, 'pacts')), 'pacts');
       if (!found[id]) return null;
       OLD_IDS.add(id);
@@ -1421,6 +1422,7 @@
   // Each action works on the server when there is one, otherwise in this browser.
   async function createPact(p) {
     if (!cloud.on) { p = clean(p); db.pacts[p.id] = p; db.me[p.id] = 0; save(); return p; }
+    if (SHARED_ACCOUNTS) p = { ...p, id: `p2-${p.id}` };
     const { fs, F } = await writer();
     const uid = cloud.uid;
     const ref = F.doc(fs, PACTS_COL, p.id);
@@ -1553,7 +1555,12 @@
     for (let i = 0; i < refs.length; i += 400) {
       const batch = F.writeBatch(fs);
       refs.slice(i, i + 400).forEach(r => batch.delete(r));
-      if (i + 400 >= refs.length) batch.delete(ref);
+      if (i + 400 >= refs.length) {
+        if (SHARED_ACCOUNTS) {
+          batch.set(F.doc(fs, 'signedPactTombstones', p.id), { at: F.serverTimestamp() });
+        }
+        batch.delete(ref);
+      }
       await batch.commit();
     }
     forget(p.id);
@@ -3154,7 +3161,7 @@
     if (h === 'admin') return showAdmin(token);
     if (h.startsWith('use-')) return showSetup(`c:${h.slice(4)}`, null, token);
     if (h === 'privacy') { show('privacy'); return toTop(); }
-    const onServer = h.match(/^(preview-)?([a-z0-9]{10})(?:\.(\d))?$/);
+    const onServer = h.match(/^(preview-)?((?:p2-)?[a-z0-9]{10})(?:\.(\d))?$/);
     if (onServer) return showCloud(onServer[2], !!onServer[1], token, onServer[3] ? +onServer[3] : -1);
     showHome(h);
   }
