@@ -589,7 +589,7 @@
         <li>If you sign in: your email, and the name Google or Apple shares, kept with your account.</li>
       </ul>
       <h2>Where it’s kept</h2>
-      <p>Pacts are stored with Google Firebase in the United States, in the same project as the PhonePact app. Pacts made before 3 November 2026 stay in an older, separate project, where their links still open them. The first time you sign, Firebase gives you a guest account, so nobody needs a password. Signing in with Google, Apple or an email and password turns that into your PhonePact account, the same one the app uses, so you can open your pacts on any phone. Signed in, this page shows you your own name, avatar, supporter status, pact point and number of circles from the app, read from your account each time and not kept here. This browser also remembers your name, your sign-in, a copy of the pacts you’re in (so they open straight away), and your answer to the honesty question.</p>
+      <p>Pacts are stored with Google Firebase in the United States, in the same project as the PhonePact app. Pacts made before 3 November 2026 stay in an older, separate project, where their links still open them. The first time you sign, Firebase gives you a guest account, so nobody needs a password. Signing in with Google, Apple or an email and password turns that into your PhonePact account, the same one the app uses, so you can open your pacts on any phone. Signed in, this page shows you your own name, avatar, supporter status, pact point and number of circles from the app. It loads your cloud pacts and profile for this visit and clears them when the account changes. This browser remembers your sign-in and any pacts made to stay only on this device.</p>
       <p>If the Pacts server can’t be reached, a pact travels inside its link instead (names, dates and the record, but not signatures) and lives in the browsers of the people in it.</p>
       <h2>Who can see it</h2>
       <p>A personal pact you mark private opens only for you, in the browser you signed it in. Anyone else with a pact’s link can open it and see everything on it: the names, signatures, dates and record. The links are long random codes, so share them only with the people in the pact. Your list of pacts is yours alone. So is your email: nobody in a pact sees it. The honesty question never leaves this browser.</p>
@@ -967,30 +967,42 @@
     return 'Finished';
   }
 
-  /* ---------- Kept in this browser: your name, the pacts you're in (server ones too, so they
-     open straight away; the server's copy replaces them as soon as it arrives), private answers,
-     and which pacts you've already seen sealed (so the seal lands once, the first time) ---------- */
+  /* Only device-only pacts belong in browser storage. Cloud pacts and their
+     per-pact state are kept in memory for the current account session. */
   const KEY = 'phonepact.pacts.v1';
-  const db = { name: '', pacts: {}, me: {}, honest: {}, sealed: {} };
+  const db = { name: '', localName: '', pacts: {}, me: {}, honest: {}, sealed: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved && typeof saved === 'object') {
-      if (typeof saved.name === 'string') db.name = saved.name.slice(0, 30);
-      for (const [id, p] of Object.entries(saved.pacts || {})) { try { db.pacts[id] = Object.assign(clean(p), p.cloud === true ? { cloud: true } : {}); } catch (e) { /* skip a damaged entry */ } }
-      for (const [id, i] of Object.entries(saved.me || {})) if (db.pacts[id] && Number.isInteger(i)) db.me[id] = i;
-      Object.assign(db.honest, saved.honest || {});
-      Object.assign(db.sealed, saved.sealed || {});
+      if (typeof saved.localName === 'string') db.localName = saved.localName.slice(0, 30);
+      for (const [id, p] of Object.entries(saved.pacts || {})) {
+        if (p?.cloud) continue;
+        try { db.pacts[id] = clean(p); } catch (e) { /* skip a damaged entry */ }
+      }
+      for (const [id, p] of Object.entries(db.pacts)) {
+        const i = saved.me?.[id];
+        if (Number.isInteger(i) && p.p[i]) {
+          db.me[id] = i;
+          if (!db.localName) db.localName = p.p[i][0];
+        }
+        if (typeof saved.honest?.[id] === 'string') db.honest[id] = saved.honest[id];
+        if (Number.isInteger(saved.sealed?.[id])) db.sealed[id] = saved.sealed[id];
+      }
+      db.name = db.localName;
+      if ('name' in saved || Object.values(saved.pacts || {}).some(p => p?.cloud)) save();
     }
+    localStorage.removeItem('phonepact.uid');
   } catch (e) { /* storage blocked: everything lasts for this visit only */ }
-  // A server pact is kept only if it's yours; one you've only looked at isn't.
   function save() {
-    const pacts = {}, me = {};
+    const pacts = {}, me = {}, honest = {}, sealed = {};
     for (const [id, p] of Object.entries(db.pacts)) {
-      if (p.cloud && db.me[id] === undefined) continue;
+      if (p.cloud) continue;
       pacts[id] = p;
       if (db.me[id] !== undefined) me[id] = db.me[id];
+      if (db.honest[id] !== undefined) honest[id] = db.honest[id];
+      if (db.sealed[id] !== undefined) sealed[id] = db.sealed[id];
     }
-    try { localStorage.setItem(KEY, JSON.stringify({ name: db.name, pacts, me, honest: db.honest, sealed: db.sealed })); } catch (e) { /* same as above */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ localName: db.localName, pacts, me, honest, sealed })); } catch (e) { /* same as above */ }
   }
 
   /* ---------- Links ---------- */
@@ -1089,11 +1101,13 @@
   const SDK = 'https://www.gstatic.com/firebasejs/12.19.0/';
   const cloud = { on: false, emulator: false, uid: null, email: null, name: null, anon: true, fb: null };
   let pendingLink = null;
-  // The account this browser was signed in with last time. It says which line on a pact is yours
-  // before the sign-in code has loaded.
-  const UID_KEY = 'phonepact.uid';
-  let lastUid = null;
-  try { lastUid = localStorage.getItem(UID_KEY); } catch (e) { /* known once the sign-in code loads */ }
+  let pactSession = 0;
+  const pactSessionIsCurrent = session => session === pactSession
+    && (cloud.fb?.auth.currentUser?.uid ?? null) === cloud.uid;
+  const canShowPact = p => !!p && (!p.cloud || pactSessionIsCurrent(p.session));
+  function requirePactSession(session) {
+    if (!pactSessionIsCurrent(session)) throw new Error('The Pacts account changed');
+  }
 
   // The emulator answers any request with a readable response; a refused connection means it isn't running.
   const reachable = url => new Promise(resolve => {
@@ -1138,15 +1152,35 @@
   }
   function syncUser() {
     const u = cloud.fb && cloud.fb.auth.currentUser;
-    cloud.uid = u ? u.uid : null;
+    const uid = u?.uid ?? null;
+    const changed = uid !== cloud.uid;
+    const departing = changed && cloud.uid !== null;
+    if (changed) { pactSession++; mineOnce = null; }
+    cloud.uid = uid;
     cloud.email = u && u.email || null;
     cloud.name = u && u.displayName || null;
     cloud.anon = !u || u.isAnonymous;
-    lastUid = cloud.uid;
-    try { if (cloud.uid) localStorage.setItem(UID_KEY, cloud.uid); else localStorage.removeItem(UID_KEY); } catch (e) { /* this visit only */ }
     if (cloud.anon) { profileFor = null; profileAsk = null; cloud.profile = undefined; }
     else if (cloud.uid !== profileFor) loadProfile();
+    if (departing) clearAccountPacts();
+    if (changed && cloud.on && !cloud.anon) loadMineOnce().then(renderMine);
     renderAccountLink();
+  }
+  function clearAccountPacts() {
+    for (const [id, p] of Object.entries(db.pacts)) if (p.cloud) forget(id);
+    db.name = db.localName;
+    draft = setupPad = null;
+    accountNote = '';
+    for (const view of [views.account, views.admin, views.join, views.ledger, views.setup]) {
+      view.replaceChildren();
+      delete view.dataset.id;
+    }
+    route(); // Invalidate pending routes and redraw with the current identity.
+  }
+  async function signOutPacts() {
+    const { A, auth } = cloud.fb;
+    await A.signOut(auth);
+    syncUser();
   }
   // The signed-in person's own PhonePact profile, from users/{uid} (only its owner can read it):
   // the name, avatar, supporter state, pact point and number of circles the app keeps. Shown to
@@ -1157,9 +1191,10 @@
     if (cloud.anon || !cloud.uid) return Promise.resolve(null);
     if (profileFor === cloud.uid && profileAsk) return profileAsk;
     const uid = profileFor = cloud.uid, { fs, F } = cloud.fb;
+    const session = pactSession;
     cloud.profile = undefined;
     profileAsk = F.getDoc(F.doc(fs, 'users', uid)).then(snap => {
-      if (uid !== cloud.uid) return null;
+      if (!pactSessionIsCurrent(session)) return null;
       const d = snap.exists() ? snap.data() : null;
       cloud.profile = d && {
         name: typeof d.displayName === 'string' ? d.displayName.trim() : '',
@@ -1173,7 +1208,7 @@
       return cloud.profile;
     }).catch(e => {
       console.warn('Couldn’t read the PhonePact profile:', e);
-      if (uid === cloud.uid) { profileFor = null; profileAsk = null; cloud.profile = null; }
+      if (pactSessionIsCurrent(session)) { profileFor = null; profileAsk = null; cloud.profile = null; }
       return null;
     });
     return profileAsk;
@@ -1354,27 +1389,31 @@
     return { breaks: docRows(breaks), ends: docRows(ends) };
   }
 
-  // Which account holds each line, by pact: how a pact that opened before the sign-in code had
-  // loaded can still turn out to be yours (see the end of the page).
-  const lineOwners = {};
   // A pact from the server, or null if there's no such pact. Its record comes too when it's yours
   // (or whole is asked for); a friend opening the link sees the contract, which doesn't show it.
-  async function cloudFetch(id, whole = true) {
+  async function cloudFetch(id, whole = true, expectedSession) {
+    await ready;
+    const session = expectedSession ?? pactSession, user = cloud.fb?.auth.currentUser;
+    requirePactSession(session);
     let token = null, got;
     try { got = await readContract(id); }
     catch (err) {
-      // Only while the server still asks for an account to read (its rules from before this page).
-      if (err.status !== 403) throw err;
-      const { auth } = await writer();
-      token = await auth.currentUser.getIdToken();
+      requirePactSession(session);
+      if (err.status !== 403 || !user) throw err;
+      token = await user.getIdToken();
+      requirePactSession(session);
       got = await readContract(id, token);
     }
+    requirePactSession(session);
     if (!got) {
       // Deleted by whoever made it, or never there. A copy kept here goes too.
       if (db.pacts[id] && db.pacts[id].cloud) forget(id);
       return null;
     }
     const d = got.pact;
+    if (d.vis === 'private' && (!user || d.by !== user.uid)) {
+      throw Object.assign(new Error('This pact belongs to another account'), { status: 403 });
+    }
     const raw = { v: 2, id, t: d.t, r: d.r, g: d.g || '', n: d.n, s: d.s, c: d.c, a: d.a, l: d.l, vis: d.vis, suggest: d.suggest, p: (d.names || []).map(n => [n, 0]), b: [], e: [] };
     const owners = [];
     // A signature counts only for the version it was made on: changing the pact voids the others.
@@ -1386,37 +1425,29 @@
       if ((v.ver || 0) === raw.ver) raw.p[i] = [v.name, v.at || Date.now(), v.sig || ''];
       else { raw.p[i] = [v.name, 0]; raw.vo.push(i); }
     }
-    // Until the sign-in code has loaded, the account this browser had last time stands in.
-    const who = cloud.uid || lastUid, mine = who ? owners.indexOf(who) : -1;
-    const yours = mine >= 0 || (!cloud.uid && db.me[id] !== undefined);
-    if (whole || yours) {
+    const mine = user ? owners.indexOf(user.uid) : -1;
+    if (whole || mine >= 0) {
       const { breaks, ends } = await readRecord(id, token);
+      requirePactSession(session);
       for (const [, v] of breaks) raw.b.push([v.slot, v.day, v.at || Date.now()]);
       for (const [slot, v] of ends) raw.e.push([+slot, v.choice, v.at || Date.now()]);
     }
     const p = clean(raw);
     p.cloud = true;
+    p.session = session;
     db.pacts[id] = p;
-    lineOwners[id] = owners;
     if (mine >= 0) db.me[id] = mine;
-    else if (cloud.uid) delete db.me[id];
-    save();
+    else delete db.me[id];
     return p;
-  }
-  // Once the sign-in code has said who this is: whether a line on this pact is theirs.
-  function claimLine(id) {
-    const line = cloud.uid && lineOwners[id] ? lineOwners[id].indexOf(cloud.uid) : -1;
-    if (line >= 0 && db.me[id] === undefined) { db.me[id] = line; save(); }
-    return line >= 0;
   }
   // A pact that's gone from the server, or from your list, leaves this browser with everything kept for it.
   function forget(id) {
+    const local = db.pacts[id] && !db.pacts[id].cloud;
     delete db.pacts[id];
     delete db.me[id];
     delete db.honest[id];
     delete db.sealed[id];
-    delete lineOwners[id];
-    save();
+    if (local) save();
   }
 
   // Each action works on the server when there is one, otherwise in this browser.
@@ -1572,15 +1603,16 @@
   // Refreshes your list of server pacts. It never clears first: a pact open on screen must not
   // forget, even for a moment, which spot is yours.
   async function loadMine() {
-    if (!cloud.on) return;
-    const ids = new Set();
-    // With no account yet there's no list on the server, so nothing kept here can be yours.
-    if (cloud.uid) {
-      const { fs, F } = cloud.fb;
-      const index = await F.getDocs(F.collection(fs, 'users', cloud.uid, USER_PACTS));
-      for (const x of index.docs) ids.add(x.id);
-      await Promise.all(index.docs.map(x => cloudFetch(x.id).then(p => p || F.deleteDoc(x.ref)).catch(() => null)));
-    }
+    const session = pactSession, uid = cloud.uid;
+    if (!cloud.on || !uid || !pactSessionIsCurrent(session)) return;
+    const { fs, F } = cloud.fb;
+    const index = await F.getDocs(F.collection(fs, 'users', uid, USER_PACTS));
+    if (!pactSessionIsCurrent(session)) return;
+    const ids = new Set(index.docs.map(x => x.id));
+    await Promise.all(index.docs.map(x => cloudFetch(x.id, true, session).then(p => {
+      if (!p && pactSessionIsCurrent(session)) return F.deleteDoc(x.ref);
+    }).catch(() => null)));
+    if (!pactSessionIsCurrent(session)) return;
     // Server pacts no longer on this account's list (removed, or another account signed in) leave it.
     for (const [id, p] of Object.entries(db.pacts)) if (p.cloud && !ids.has(id) && db.me[id] !== undefined) forget(id);
   }
@@ -2072,7 +2104,7 @@
   // Your pacts, most pressing first, as rows (the homepage list and the account page share them).
   function minePacts() {
     const rank = { active: 0, waiting: 1, upcoming: 2, over: 3 };
-    return Object.values(db.pacts).filter(p => db.me[p.id] !== undefined)
+    return Object.values(db.pacts).filter(p => db.me[p.id] !== undefined && canShowPact(p))
       .sort((a, b) => rank[phase(a)] - rank[phase(b)] || a.s - b.s);
   }
   const mineRows = list => list.map(p => {
@@ -2116,7 +2148,7 @@
     let from = fromId && db.pacts[fromId];
     if (fromId && !from && CLOUD_ID.test(fromId)) { try { from = await cloudFetch(fromId, false); } catch (e) { /* handled below */ } }
     if (token !== routeToken) return;
-    if (from) {
+    if (from && canShowPact(from)) {
       const me = db.me[fromId];
       base = { k: from.k || '', t: from.t, r: from.r, g: from.g, solo: from.p.length === 1, n: Math.max(7, from.n), sk: 'tonight', c: from.c, l: from.l, a: from.a, names: [from.p[me] ? from.p[me][0] : db.name, ...from.p.filter((x, i) => i !== me && x[1]).map(x => x[0])] };
     } else if (key === 'own') {
@@ -2379,6 +2411,7 @@
     go.disabled = true;
     go.textContent = 'Signing…';
     await ready;
+    if (draft !== d) return;
     const now = Date.now();
     let p;
     try {
@@ -2392,7 +2425,9 @@
       err.textContent = ch ? 'Couldn’t save your changes. Someone may have just signed or changed it. Go back to the pact and try again.' : 'Couldn’t save the pact. Check your connection and try again.';
       return;
     }
+    if (!canShowPact(p) || draft !== d) return;
     db.name = me;
+    if (!p.cloud) db.localName = me;
     save();
     d.id = p.id;
     renderMine();
@@ -2407,6 +2442,7 @@
       const leaving = [...views.setup.querySelectorAll('.back, #s-form > :not(.signing), #s-form .signing .sig-meta')];
       await Promise.all(leaving.map(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished));
     }
+    if (!canShowPact(p) || draft !== d) return;
     history.replaceState(null, '', pactHref(p));
     // After a change, it goes back to whoever's signature it cancelled.
     const redo = p.vo.map(i => p.p[i][0]), back = p.vo.length === 1 ? p.vo[0] : -1;
@@ -2443,6 +2479,7 @@
   function showJoin(data, preview, packed, slot = -1) {
     let inc;
     try { inc = packed ? unpack(data) : clean(dec(data)); } catch (e) { return showLost('This link is broken or got cut off. Ask your friend to send it again.'); }
+    if (inc.id.startsWith('p2-') || db.pacts[inc.id]?.cloud) return showCloud(inc.id, preview, routeToken, slot);
     if (!preview && db.me[inc.id] !== undefined) {
       const was = db.pacts[inc.id], now = merge(was, inc);
       db.pacts[inc.id] = now;
@@ -2461,22 +2498,21 @@
 
   async function showCloud(id, preview, token, slot = -1) {
     // A pact you're in opens from this browser's copy straight away, then catches up.
-    const kept = db.pacts[id] && db.pacts[id].cloud && db.me[id] !== undefined ? db.pacts[id] : null;
+    const cached = db.pacts[id];
+    const kept = cached?.cloud && db.me[id] !== undefined && canShowPact(cached) ? cached : null;
     if (kept && !preview) { openLedger(kept); refreshOpen(id); return; }
     if (kept) { renderJoin(kept, true, slot); show('join'); return toTop(); }
     show('load');
     let p;
-    try { p = await cloudFetch(id, false); } catch (err) { if (token === routeToken) showLost('Couldn’t load this pact. Check your connection and try again.'); return; }
+    try { p = await cloudFetch(id, false); } catch (err) {
+      if (token === routeToken) showLost(err.status === 403
+        ? 'Sign in with the account that owns this pact to open it.'
+        : 'Couldn’t load this pact. Check your connection and try again.');
+      return;
+    }
     if (token !== routeToken) return;
     if (!p) return showLost('This pact doesn’t exist, or it was deleted. Check the link your friend sent.');
-    // This browser has signed pacts, but from before it remembered which account it used. Let the
-    // sign-in code say whether this pact is one of them, rather than show a friend's view of it.
-    if (!preview && db.me[id] === undefined && !lastUid && db.name) {
-      await ready;
-      if (token !== routeToken) return;
-      // Yours after all: it opens, and its record (which a friend's view skips) follows.
-      if (claimLine(id)) { openLedger(p); return refreshOpen(id); }
-    }
+    if (!canShowPact(p)) return;
     if (!preview && db.me[id] !== undefined) return openLedger(p);
     renderJoin(p, preview, slot);
     show('join');
@@ -2486,6 +2522,7 @@
   // The invite is the contract itself, with the friend's own line left open to sign.
   // redo: you've signed and are changing your end before it starts, which means signing again.
   function renderJoin(p, preview, choose, { redo = false } = {}) {
+    if (!canShowPact(p)) return;
     const signers = p.p.filter(x => x[1]).map(x => x[0]);
     const mine = db.me[p.id];
     redo = !preview && redo && mine !== undefined;
@@ -2515,7 +2552,7 @@
           </div>`;
     const other = canChange(p) ? ` or ${preview ? '<u>make changes</u>' : `<a href="#change-${p.id}.${pick}">make changes</a>`} for everyone` : '';
     const offer = endBox && !redo ? `<p class="quiet-note">Want it different? ${preview ? '<u>Change your end</u>' : '<button type="button" class="linkish" id="j-endlink">Change your end</button>'} (just yours)${other}.</p>` : '';
-    // Remembered so the page can switch to your own view if this pact turns out to be yours.
+    // Remember which pact and preview are open.
     views.join.dataset.id = p.id;
     views.join.dataset.preview = preview ? '1' : '';
     views.join.innerHTML = `
@@ -2601,7 +2638,9 @@
           : 'Couldn’t sign right now. Check your connection and try again.';
         return;
       }
-      if (!db.name) { db.name = name; save(); }
+      if (!canShowPact(saved) || !go.isConnected) return;
+      if (!db.name) db.name = name;
+      if (!saved.cloud && !db.localName) { db.localName = name; save(); }
       pad.lock();
       renderMine();
       // The contract stays exactly where it is on screen. Your line takes its stamp, the seal is
@@ -2637,7 +2676,7 @@
   /* A pact's own page: the record, breaks, and the end */
   function showLedger(id) {
     const p = db.pacts[id];
-    if (!p) return showLost('That pact isn’t saved in this browser. Open the latest link from your friend.');
+    if (!p || !canShowPact(p)) return showLost('That pact isn’t saved in this browser. Open the latest link from your friend.');
     openLedger(p);
     if (p.cloud) refreshOpen(id);
   }
@@ -2645,10 +2684,11 @@
   // and when you come back to the page. If a friend signed or broke it meanwhile, it redraws,
   // unless you're in the middle of something (a panel is open).
   async function refreshOpen(id) {
+    const session = pactSession;
     const before = JSON.stringify([db.pacts[id], db.me[id]]);
     let fresh;
     try { fresh = await cloudFetch(id); } catch (e) { return; /* keep what's on screen */ }
-    if (views.ledger.hidden || views.ledger.dataset.id !== id) return;
+    if (!pactSessionIsCurrent(session) || views.ledger.hidden || views.ledger.dataset.id !== id) return;
     if (!fresh) return showLost('This pact was deleted by whoever made it.');
     if ($('l-panel').innerHTML.trim() || JSON.stringify([fresh, db.me[id]]) === before) return;
     if (fresh.vo.includes(db.me[id])) openLedger(fresh);
@@ -2705,12 +2745,13 @@
           <div class="private">
             <p>Just for you: how honest was your record?</p>
             <div class="chips" id="h-pick">${['Completely', 'Mostly', 'Not really'].map(h => `<button type="button" class="chip" data-h="${h}" aria-pressed="${db.honest[p.id] === h}">${h}</button>`).join('')}</div>
-            <small>Saved only in this browser. Nobody else sees it.</small>
+            <small>${p.cloud ? 'Kept for this visit only.' : 'Saved only in this browser.'} Nobody else sees it.</small>
           </div>`}
       </section>`;
   }
 
   function renderLedger(p, panel = '', opts = {}) {
+    if (!canShowPact(p)) return false;
     const me = db.me[p.id];
     const ph = phase(p);
     const signedMe = me !== undefined && p.p[me] && p.p[me][1];
@@ -2750,6 +2791,7 @@
   }
   // Opening a pact's page. If the seal is about to land, start where the signatures are.
   function openLedger(p) {
+    if (!canShowPact(p)) return;
     if (p.vo.includes(db.me[p.id])) { renderJoin(p, false); show('join'); return toTop(); }
     const landing = renderLedger(p);
     show('ledger');
@@ -2878,7 +2920,7 @@
       db.honest[p.id] = b.dataset.h;
       save();
       press('#h-pick .chip', x => x.dataset.h === b.dataset.h);
-      toast('Saved in this browser only');
+      toast(p.cloud ? 'Kept for this visit only' : 'Saved in this browser only');
     });
 
     // Only whoever made the pact sees this. It asks first, in plain words, then erases it for everyone.
@@ -2961,14 +3003,10 @@
           <ul class="mine-list" id="a-mine"><li class="quiet-note">Loading…</li></ul>
         </section>`;
       $('a-out').addEventListener('click', async () => {
-        $('a-out').disabled = true;
-        await cloud.fb.A.signOut(cloud.fb.auth);
-        // This browser stops showing the account's pacts once it's signed out.
-        for (const [id, p] of Object.entries(db.pacts)) if (p.cloud) forget(id);
-        mineOnce = null;
-        syncUser();
-        renderMine();
-        showAccount('', routeToken);
+        const button = $('a-out');
+        button.disabled = true;
+        try { await signOutPacts(); }
+        catch (e) { console.warn(e); button.disabled = false; toast('Couldn’t sign out. Try again.'); }
       });
       // The list as the server has it now, including pacts handed over from a guest.
       await loadMine().catch(e => console.warn(e));
@@ -3087,8 +3125,12 @@
     });
   }
   async function renderAdmin(status, token) {
-    const v = views.admin, { fs, F, auth, A } = cloud.fb;
-    const out = () => { const b = $('ad-out'); if (b) b.addEventListener('click', async () => { await A.signOut(auth); syncUser(); location.hash = ''; }); };
+    const v = views.admin, { fs, F } = cloud.fb;
+    const out = () => { const b = $('ad-out'); if (b) b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await signOutPacts(); location.hash = ''; }
+      catch (e) { console.warn(e); b.disabled = false; toast('Couldn’t sign out. Try again.'); }
+    }); };
     let rows;
     try {
       const got = await F.getDocs(F.query(F.collection(fs, SUGGEST_COL), F.where('status', '==', status), F.limit(200)));
@@ -3192,9 +3234,6 @@
       if (isEmailLinkUrl()) showLost('Couldn’t reach the Pacts server to finish signing in. Open the link from your email again in a minute.');
       return;
     }
-    // A pact that opened before the sign-in code loaded can turn out to be one you're in.
-    const open = !views.join.hidden && !views.join.dataset.preview && views.join.dataset.id;
-    if (open && claimLine(open)) { openLedger(db.pacts[open]); refreshOpen(open); }
     await finishEmailLink();
     await loadMineOnce();
     renderMine();
