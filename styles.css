@@ -2090,6 +2090,13 @@ blockquote {
   height: 80px;
   margin: -10px -8px;
 }
+.hero__pacts {
+  max-width: 32rem;
+  margin: 1rem 0 0;
+  line-height: 1.6;
+  font: 0.93rem/1.65 var(--font-sans);
+}
+.hero__pacts a { font-weight: 600; text-underline-offset: 0.2em; text-decoration: underline; }
 .hero__availability {
   margin: 0.35rem 0 0;
   font-family: var(--font-mono);

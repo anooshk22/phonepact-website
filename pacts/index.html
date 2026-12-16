@@ -110,6 +110,11 @@
 
   /* Header */
   .top { display: flex; align-items: baseline; gap: 10px; padding-block: 22px; }
+  .brand-home { font: 700 21px/1 var(--display); letter-spacing: -.04em; color: var(--ink); text-decoration: none; }
+  .top { flex-wrap: wrap; }
+  @media (max-width: 580px) {
+    .top .nav { flex: 1 0 100%; margin-top: 8px; justify-content: space-between; }
+  }
   .mark { font: 900 24px/1 var(--display); letter-spacing: -.03em; text-decoration: none; }
   .by { font: 400 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
   .nav { margin-left: auto; display: flex; gap: clamp(12px, 3vw, 24px); }
@@ -517,7 +522,7 @@
 </head>
 <body>
 <header class="top wrap">
-  <a class="mark" href="#">Pacts</a><span class="by">by PhonePact</span>
+  <a class="brand-home" href="../">PhonePact</a><span aria-hidden="true">/</span><a class="mark" href="#">Pacts</a>
   <nav class="nav" aria-label="Sections"><a href="#mine" id="nav-mine" hidden>Your pacts</a><a href="#how">How it works</a><a href="#account" id="nav-acct">Sign in</a></nav>
 </header>
 
@@ -526,7 +531,8 @@
     <section class="hero wrap" aria-label="Countdown to midnight">
       <p class="eyebrow"><span class="live" aria-hidden="true"></span><span>Next pact starts at midnight</span></p>
       <div class="count" id="count" role="timer" aria-label="Time left to sign"><span class="dg">0</span><span class="dg">0</span><span class="sep">:</span><span class="dg">0</span><span class="dg">0</span><span class="sep">:</span><span class="dg">0</span><span class="dg">0</span></div>
-      <p class="line">Pick one. Sign it yourself or with friends. <b>Break it, and you pay.</b></p>
+      <p class="line"><b>Write a pact for yourself or sign one with friends.</b><br>Choose the terms together. PhonePact doesn’t collect payments.</p>
+      <p class="sub">Use your <a href="#account">PhonePact account</a> to save it. Your <a href="../#how-it-works">daily pact point</a> stays separate.</p>
     </section>
 
     <section class="mine wrap" id="mine" aria-labelledby="mineTitle" hidden>
@@ -585,7 +591,7 @@
         <li>The pact: its name, rule, dates and what breaking it costs.</li>
         <li>The names people type, and each person’s drawn signature.</li>
         <li>The breaks people record, and each person’s choice when it ends.</li>
-        <li>If you leave “Suggest it to the community” ticked: a copy of the pact’s name, rule, length and price, with no names, signatures or dates. It’s reviewed first, and only approved ones are shown on this page.</li>
+        <li>If you choose “Suggest it to the community” for a link-shared pact, we also save a copy of the pact’s name, rule, goal, length and price, with no names, signatures or dates. It’s reviewed first, and only approved ones are shown on this page.</li>
         <li>If you sign in: your email, and the name Google or Apple shares, kept with your account.</li>
       </ul>
       <h2>Where it’s kept</h2>
@@ -883,7 +889,7 @@
     const p = {
       v: o.v, id: o.id, k: PRESETS.some(x => x.id === o.k) ? o.k : '',
       t: str(o.t, 40) || 'A pact', r: str(o.r, 140), g: str(o.g, 140), n: num(o.n, 1, 90), u: 'day',
-      vis: o.vis === 'private' ? 'private' : 'link', suggest: o.suggest !== false,
+      vis: o.vis === 'private' ? 'private' : 'link', suggest: o.suggest === true && o.vis !== 'private',
       s: num(o.s, 0, 8.64e15), c: str(o.c, 80) || 'They pick',
       a: Object.prototype.hasOwnProperty.call(ART, o.a) ? o.a : 'doc',
       l: ['ink', 'paper', 'stone', 'accent'].includes(o.l) ? o.l : 'paper',
@@ -1180,6 +1186,7 @@
   async function signOutPacts() {
     const { A, auth } = cloud.fb;
     await A.signOut(auth);
+    moves.clear();
     syncUser();
   }
   // The signed-in person's own PhonePact profile, from users/{uid} (only its owner can read it):
@@ -1267,7 +1274,7 @@
       const cred = kind === 'apple' ? A.OAuthProvider.credentialFromError(e) : A.GoogleAuthProvider.credentialFromError(e);
       if (cred) await A.signInWithCredential(auth, cred); else await A.signInWithPopup(auth, provider);
       syncUser();
-      if (SHARED_ACCOUNTS) await claimGuestPacts(guestToken).catch(err => console.warn('Moving guest pacts failed:', err));
+      if (SHARED_ACCOUNTS) await claimGuestPacts(guestToken);
     }
   }
   // Email and password, the way the PhonePact app signs in (its src/services/emailAuth.ts), so one
@@ -1290,14 +1297,14 @@
         if (e.code !== 'auth/email-already-in-use' && e.code !== 'auth/credential-already-in-use') throw e;
         return emailSignIn(email, password, false);
       }
-      try { await A.sendEmailVerification(made.user); } catch (e) { console.warn('Verification email not sent:', e); }
+      try { await A.sendEmailVerification(made.user); } catch { syncUser(); return 'unsent'; }
       syncUser();
       return true;
     }
     const guestToken = guest ? await guest.getIdToken() : null;
     await A.signInWithEmailAndPassword(auth, email, password);
     syncUser();
-    if (guestToken && SHARED_ACCOUNTS) await claimGuestPacts(guestToken).catch(err => console.warn('Moving guest pacts failed:', err));
+    if (guestToken && SHARED_ACCOUNTS) await claimGuestPacts(guestToken);
     return false;
   }
   async function resetPassword(email) {
@@ -1324,15 +1331,70 @@
       'auth/user-disabled': 'This account has been turned off.',
     }[code] || 'Sign-in didn’t finish. Try again.';
   }
+  // Keep the proof in this tab's memory only. The receipt is safe to resume
+  // after a reload because the server binds it to the destination account.
+  const moves = new Map();
+  const receiptKey = uid => 'pp-transfer:' + uid;
+  function receipt(uid) {
+    if (moves.has(uid)) return moves.get(uid);
+    try {
+      const saved = sessionStorage.getItem(receiptKey(uid));
+      if (saved && /^(review:)?[a-f0-9-]{36}$/i.test(saved)) {
+        const move = { transferId: saved.replace(/^review:/, ''), skipped: saved.startsWith('review:') };
+        moves.set(uid, move);
+        return move;
+      }
+    } catch { /* Storage can be disabled. */ }
+    return null;
+  }
   async function claimGuestPacts(guestToken) {
-    const token = await cloud.fb.auth.currentUser.getIdToken();
-    const res = await fetch(`https://us-central1-${PACTS_PROJECT}.cloudfunctions.net/claimGuestPacts`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ data: { guestToken } }),
-    });
-    if (!res.ok) throw new Error(`claimGuestPacts answered ${res.status}`);
-    return (await res.json()).result;
+    const { auth } = cloud.fb;
+    const user = auth.currentUser;
+    if (!user || user.isAnonymous) return;
+    const uid = user.uid;
+    const move = guestToken ? { transferId: crypto.randomUUID(), guestToken } : receipt(uid);
+    if (!move || move.busy || move.skipped) return;
+    moves.set(uid, move);
+    move.busy = true;
+    try {
+      try { sessionStorage.setItem(receiptKey(uid), move.transferId); } catch { /* Memory only. */ }
+      for (let i = 0; i < 8; i++) {
+        const token = await user.getIdToken();
+        if (auth.currentUser !== user) return;
+        const res = await fetch(`https://us-central1-${PACTS_PROJECT}.cloudfunctions.net/claimGuestPacts`, {
+          method: 'POST', signal: AbortSignal.timeout(30000),
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ data: { guestToken: move.guestToken, transferId: move.transferId } }),
+        });
+        if (!res.ok) throw new Error('Transfer unavailable');
+        const result = (await res.json()).result;
+        if (!Array.isArray(result?.moved) || !Array.isArray(result.skipped) ||
+          result.transferId !== move.transferId || typeof result.hasMore !== 'boolean' ||
+          typeof result.complete !== 'boolean' || (result.hasMore && result.complete)) throw new Error('Invalid reply');
+        delete move.guestToken;
+        if (result.skipped.length) move.conflict = true;
+        if (result.hasMore) continue;
+        if (move.conflict) {
+          move.skipped = true;
+          try { sessionStorage.setItem(receiptKey(uid), 'review:' + move.transferId); } catch { /* Memory only. */ }
+          return;
+        }
+        if (!result.complete) break;
+        moves.delete(uid);
+        try { sessionStorage.removeItem(receiptKey(uid)); } catch { /* Memory only. */ }
+        return;
+      }
+    } catch { /* Keep the receipt visible so a lost reply can be retried. */ }
+    finally { move.busy = false; }
+  }
+  function moveStatus(uid) {
+    const move = receipt(uid);
+    if (!move) return '';
+    const help = '<a href="../#feedback">Contact PhonePact</a>';
+    if (move.skipped) return `<p class="note" role="status">Some signatures need review. ${help} for help keeping both signatures. Please keep your original links.</p>`;
+    if (move.busy) return '<p class="note" role="status">Moving your guest pacts…</p>';
+    return `<p class="note" role="status">Moving your guest pacts is unfinished. Keep this tab open and retry within one hour. If this continues, ${help} and keep your original links.</p>
+      <button class="btn" type="button" id="retry-move">Retry transfer</button>`;
   }
   const warmUp = () => { writer().catch(() => { /* signing says so if it still can't */ }); };
 
@@ -1458,7 +1520,7 @@
     const uid = cloud.uid;
     const ref = F.doc(fs, PACTS_COL, p.id);
     const batch = F.writeBatch(fs);
-    const doc = { v: 2, t: p.t, r: p.r, n: p.n, s: p.s, c: p.c, a: p.a, l: p.l, names: p.p.map(x => x[0]), by: uid, at: F.serverTimestamp(), suggest: p.suggest !== false };
+    const doc = { v: 2, t: p.t, r: p.r, n: p.n, s: p.s, c: p.c, a: p.a, l: p.l, names: p.p.map(x => x[0]), by: uid, at: F.serverTimestamp(), suggest: p.suggest === true && p.vis !== 'private' };
     if (p.g) doc.g = p.g;
     if (p.vis === 'private') doc.vis = 'private';
     batch.set(ref, doc);
@@ -1471,7 +1533,7 @@
   // Suggesting a pact to the community: its terms only (never names, signatures or dates), waiting
   // for review. A copy of a card that's already on the page isn't worth reviewing, so it's skipped.
   async function suggestPact(p) {
-    if (!cloud.on) return;
+    if (!cloud.on || p.vis === 'private' || p.suggest !== true) return;
     const same = [...PRESETS, ...Object.values(community)].some(x => x.t === p.t && x.r === p.r && x.c === p.c && (x.g || '') === p.g && x.n === p.n);
     if (same) return;
     const { fs, F } = await writer();
@@ -2165,7 +2227,7 @@
     }
     if (!base) return showLost('That pact doesn’t exist. Pick one from the open pacts.');
     const names = (base.names || (base.solo ? [db.name] : [db.name, ''])).slice(0, MAX_PEOPLE);
-    draft = { g: base.g || '', solo: !!base.solo, suggest: true, vis: 'link', k: base.own ? '' : 'k' in base ? base.k : base.id, t: base.t, r: base.r, n: base.n, sk: base.sk, s: STARTS[base.sk](), c: base.c, baseC: base.c, l: base.l, a: base.a, own: !!base.own, names: names.map(x => x || ''), id: null };
+    draft = { g: base.g || '', solo: !!base.solo, suggest: false, vis: from?.vis === 'private' && base.solo ? 'private' : 'link', k: base.own ? '' : 'k' in base ? base.k : base.id, t: base.t, r: base.r, n: base.n, sk: base.sk, s: STARTS[base.sk](), c: base.c, baseC: base.c, l: base.l, a: base.a, own: !!base.own, names: names.map(x => x || ''), id: null };
     renderSetup();
     show('setup');
     toTop();
@@ -2245,7 +2307,7 @@
             <div class="names" id="s-names">${(d.solo ? d.names.slice(0, 1) : d.names).map((v, i) => nameField(i, v)).join('')}</div>
             ${d.solo ? '' : `<button type="button" class="linkish" id="s-add" ${d.names.length >= MAX_PEOPLE ? 'hidden' : ''}>+ Add someone</button>`}
           </fieldset>
-          <label class="check"><input type="checkbox" id="s-suggest" ${d.suggest ? 'checked' : ''}><span><b>Suggest it to the community</b>Only its name, rule, length and price, never names or signatures. Once approved, anyone can start it from the homepage.</span></label>
+          <label class="check"><input type="checkbox" id="s-suggest" ${d.vis === 'private' ? 'disabled' : d.suggest ? 'checked' : ''}><span><b>Suggest it to the community</b>Only share terms you want others to see, including the pact name, rule, goal, length and price. Signer fields stay out. Once approved, anyone can start it from the homepage.</span></label>
           ${d.solo ? `<label class="check"><input type="checkbox" id="s-private" ${d.vis === 'private' ? 'checked' : ''}><span><b>Keep it private</b>Only you can open it, even if someone has the link.</span></label>` : ''}`}
           ${signingHTML('s', 'You')}
           <p class="err" id="s-err" role="alert"></p>
@@ -2324,8 +2386,13 @@
       renderSetup();
       if (open) openOpts(true);
     });
-    if ($('s-suggest')) $('s-suggest').addEventListener('change', e => { d.suggest = e.target.checked; });
-    if ($('s-private')) $('s-private').addEventListener('change', e => { d.vis = e.target.checked ? 'private' : 'link'; });
+    if ($('s-suggest')) $('s-suggest').addEventListener('change', e => { d.suggest = d.vis !== 'private' && e.target.checked; });
+    if ($('s-private')) $('s-private').addEventListener('change', e => {
+      d.vis = e.target.checked ? 'private' : 'link';
+      const suggestion = $('s-suggest');
+      if (e.target.checked) { d.suggest = false; if (suggestion) suggestion.checked = false; }
+      if (suggestion) suggestion.disabled = e.target.checked;
+    });
     $('o-n').addEventListener('click', e => {
       const b = e.target.closest('.chip');
       if (!b) return;
@@ -2417,7 +2484,7 @@
     try {
       p = ch
         ? await changePact(old, ch.slot, { t: d.t.trim(), r: d.r.trim(), g: d.g.trim(), n: d.n, s: d.s, c: d.c }, me, setupPad.value())
-        : await createPact({ v: 1, id: newId(), k: d.k, t: d.t.trim(), r: d.r.trim(), g: d.g.trim(), vis: d.solo ? d.vis : 'link', suggest: d.suggest, n: d.n, u: 'day', s: d.s, c: d.c, a: d.a, l: d.l, p: [[me, now, setupPad.value()], ...friends.map(f => [f, 0])], b: [], e: [] });
+        : await createPact({ v: 1, id: newId(), k: d.k, t: d.t.trim(), r: d.r.trim(), g: d.g.trim(), vis: d.solo ? d.vis : 'link', suggest: d.suggest === true && d.vis !== 'private', n: d.n, u: 'day', s: d.s, c: d.c, a: d.a, l: d.l, p: [[me, now, setupPad.value()], ...friends.map(f => [f, 0])], b: [], e: [] });
     } catch (ex) {
       console.warn(ex);
       go.disabled = false;
@@ -2432,7 +2499,7 @@
     d.id = p.id;
     renderMine();
     // Offered to the community for review. Never holds up the pact itself.
-    if (!ch && d.suggest) suggestPact(p).catch(ex => console.warn('Couldn’t suggest it:', ex));
+    if (!ch && p.suggest === true && p.vis !== 'private') suggestPact(p).catch(ex => console.warn('Couldn’t suggest it:', ex));
 
     // The form turns into the contract. Remember where the drawing and the signature were on
     // screen, let everything else fade, then let both travel to their places on the document.
@@ -2460,7 +2527,7 @@
       link: linkFor(p, back),
     } : {
       heading: `Now send it to ${joinNames(friends)}`,
-      sub: 'They open the link and sign. No app, no account.',
+      sub: 'Anyone with this link can sign an open spot. Share it only with the people you invite.',
       msg: inviteMsg(p),
       link: linkFor(p),
       extra: `<a href="${previewHref(p)}">Preview what ${esc(friends[0])} sees</a>`,
@@ -2889,7 +2956,7 @@
         const slot = fresh.p.length - 1;
         renderLedger(fresh, shareHTML({
           heading: `Now send it to ${name}`,
-          sub: phase(fresh) === 'active' ? 'They open the link and sign. They’re in from the day after.' : 'They open the link and sign. No app, no account.',
+          sub: phase(fresh) === 'active' ? 'They open the link and sign. They’re in from the day after.' : 'Anyone with this link can sign an open spot. Share it only with the people you invite.',
           msg: inviteMsg(fresh, slot),
           link: linkFor(fresh, slot),
           extra: `<a href="${previewHref(fresh, slot)}">Preview what ${esc(name)} sees</a>`,
@@ -2996,12 +3063,31 @@
           ${facts.length ? `<dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
           <p class="sub">Pacts you make or sign here are saved to this account.</p>
           ${note ? `<p class="note" role="status">${esc(note)}</p>` : ''}
+          ${moveStatus(cloud.uid)}
+          ${cloud.fb.auth.currentUser?.email && !cloud.fb.auth.currentUser.emailVerified && cloud.fb.auth.currentUser.providerData?.some(p => p.providerId === 'password')
+            ? '<p id="verify-note" role="status">Your email is unverified.</p><button class="btn" type="button" id="resend-verify">Resend verification email</button>' : ''}
           <div class="row"><button class="btn" type="button" id="a-out">Sign out</button></div>
         </div>
         <section class="acct-mine" aria-labelledby="a-mine-title">
           <h2 class="label" id="a-mine-title">Your pacts</h2>
           <ul class="mine-list" id="a-mine"><li class="quiet-note">Loading…</li></ul>
         </section>`;
+      $('retry-move')?.addEventListener('click', async e => {
+        e.currentTarget.disabled = true;
+        await claimGuestPacts();
+        if (!stale()) route();
+      });
+      $('resend-verify')?.addEventListener('click', async e => {
+        const button = e.currentTarget, label = $('verify-note');
+        button.disabled = true;
+        try {
+          await cloud.fb.A.sendEmailVerification(cloud.fb.auth.currentUser);
+          label.textContent = 'Verification email sent. Check your inbox.';
+        } catch {
+          label.textContent = 'Couldn’t send the email. Wait a moment and try again.';
+          button.disabled = false;
+        }
+      });
       $('a-out').addEventListener('click', async () => {
         const button = $('a-out');
         button.disabled = true;
@@ -3062,7 +3148,7 @@
         if (!normalEmail(email)) throw { code: 'auth/missing-email' };
         if (!password) throw { code: 'auth/missing-password' };
         const made = await emailSignIn(email, password, create);
-        await done(made ? `We sent a link to ${normalEmail(email)} to confirm it’s yours.` : '');
+        await done(made === 'unsent' ? 'Account created. We couldn’t send your verification email. Try again below.' : made ? `We sent a link to ${normalEmail(email)} to confirm it’s yours.` : '');
       });
       $('a-pw').addEventListener('submit', e => { e.preventDefault(); withEmail(false); });
       $('a-new').addEventListener('click', () => withEmail(true));

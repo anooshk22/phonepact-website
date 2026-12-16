@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="strict-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src https://us-central1-phonepact-001.cloudfunctions.net https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://phonepact-001.firebaseapp.com https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>PhonePact Desk</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="desk.css">
+  <link rel="stylesheet" href="analytics.css">
+  <link rel="stylesheet" href="releases.css">
+  <link rel="stylesheet" href="inbox.css">
+  <script type="module" src="access.js"></script>
+  <link rel="stylesheet" href="private.css">
+</head>
+<body class="locked">
+  <aside>
+    <div class="identity"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#e1eccd"/><g fill="none" stroke="#204636" stroke-width="2.2"><rect x="8" y="11" width="13" height="18" rx="6.5" transform="rotate(37 14 20)"/><rect x="15" y="7" width="13" height="18" rx="6.5" transform="rotate(37 21 16)"/></g></svg>PhonePact <span>Desk</span></div>
+    <nav aria-label="Workspace"></nav>
+    <div class="local"><b>Private workspace</b><span>Owner access only</span><button type="button" id="backup">Export backup ↓</button></div>
+  </aside>
+  <main>
+    <section id="gate" class="panel stack" aria-label="Sign in">
+      <div class="identity"><svg width="40" height="40" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#dfeccb"/><g fill="none" stroke="#204636" stroke-width="2.2"><rect x="8" y="11" width="13" height="18" rx="6.5" transform="rotate(37 14 20)"/><rect x="15" y="7" width="13" height="18" rx="6.5" transform="rotate(37 21 16)"/></g></svg>PhonePact</div>
+      <div class="eyebrow">Private workspace</div>
+      <h2>PhonePact Desk</h2><p class="muted" id="access" role="status">Use your authorized Google account to continue. Access ends when you close this tab.</p>
+      <button id="login" type="button" class="primary" disabled>Continue with Google</button>
+      <a href="../">Return to PhonePact</a>
+    </section>
+    <div class="mast"><span id="stamp">PhonePact · Private</span><button id="logout" type="button">Sign out</button><button id="search" type="button">Search workspace <kbd>/</kbd></button></div>
+    <header><h1 tabindex="-1">PhonePact Desk</h1><p class="muted" id="sub">Sign in to continue.</p></header>
+    <div id="metrics" hidden></div><div id="workspace"></div>
+  </main>
+  <dialog id="find"><div class="between"><h2>Search workspace</h2><button id="close" type="button">Close</button></div><input id="query" type="search" placeholder="Search work, tests, posts and cases" aria-label="Search workspace"><div id="results"></div></dialog>
+  <div role="status" id="toast" hidden></div>
+  <dialog id="failure"><h2>Workspace unavailable</h2><p></p><div class="row"><button id="recover">Export current copy</button><button id="refresh">Reload saved data</button></div></dialog>
+</body>
+</html>

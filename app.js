@@ -92,6 +92,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderIntentionDemo = () => {
     if (!intentionValue) return;
     intentionValue.textContent = formatDemoMinutes(intentionMinutes);
+    const current = intentionMinutes - 10;
+    const time = document.querySelector('.demo-checkin__time');
+    const limit = document.getElementById('demo-limit');
+    if (time) time.textContent = formatDemoMinutes(current);
+    if (limit) limit.textContent = formatDemoMinutes(intentionMinutes);
+    const angle = Math.PI * current / intentionMinutes;
+    const x = (110 - 96 * Math.cos(angle)).toFixed(1);
+    const y = (98 - 96 * Math.sin(angle)).toFixed(1);
+    document.querySelector('.demo-arc__fill')?.setAttribute('d', `M 14 98 A 96 96 0 0 1 ${x} ${y}`);
+    const dot = document.querySelector('.demo-arc__now');
+    dot?.setAttribute('cx', x);
+    dot?.setAttribute('cy', y);
     intentionControls.forEach((control) => {
       const delta = Number(control.dataset.intentionDelta);
       control.disabled = (delta < 0 && intentionMinutes === 30) || (delta > 0 && intentionMinutes === 720);
@@ -102,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
     control.addEventListener('click', () => {
       intentionMinutes = Math.max(30, Math.min(720, intentionMinutes + Number(control.dataset.intentionDelta)));
       intentionSet?.classList.remove('is-set');
-      if (intentionSet) intentionSet.textContent = 'Set my pact';
+      if (intentionSet) intentionSet.textContent = 'Try this pact point';
       if (intentionStatus) intentionStatus.textContent = '';
       renderIntentionDemo();
     });
@@ -110,8 +122,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   intentionSet?.addEventListener('click', () => {
     intentionSet.classList.add('is-set');
-    intentionSet.textContent = `Pact set · ${formatDemoMinutes(intentionMinutes)}`;
-    if (intentionStatus) intentionStatus.textContent = 'Your intention remains yours to change.';
+    intentionSet.textContent = `Demo · ${formatDemoMinutes(intentionMinutes)}`;
+    if (intentionStatus) intentionStatus.textContent = `Example shared check-in · Reached ${formatDemoMinutes(intentionMinutes)}`;
   });
 
   renderIntentionDemo();

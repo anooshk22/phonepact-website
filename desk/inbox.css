@@ -1,0 +1,59 @@
+.pp-inbox {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0,1fr);
+}
+.pp-inbox p, .pp-intake p { margin: 0; line-height: 1.55; }
+.pp-inbox :is(h2,h3), .pp-intake h2 { margin: 0; overflow-wrap: anywhere; }
+.pp-inbox [aria-pressed=true] { color: var(--green); background: var(--pale); border-color: var(--green); }
+.pp-inbox button.pp-remove, .pp-intake button.pp-remove { color: #943d2d; }
+.pp-intake button.pp-remove { background: #fff5f2; border-color: #e4c2bb; }
+.pp-inbox .pp-empty { text-align: center; padding: clamp(30px,6vw,76px) 20px; }
+.pp-empty p { max-width: 50ch; margin: 10px auto 0; }
+.pp-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pp-filters input[type=search] { flex: 1 1 220px; min-width: 0; }
+.pp-filters select { width: auto; max-width: 100%; }
+.pp-inbox .pp-check, .pp-intake .pp-check {
+  display: flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 500; line-height: 1.5;
+}
+.pp-inbox .pp-check input, .pp-intake .pp-check input {
+  flex: none; accent-color: var(--green); width: 16px; height: 16px; margin: 0;
+}
+.pp-split { display: grid; grid-template-columns: minmax(215px,.85fr) minmax(0,1.45fr); gap: 16px; align-items: start; }
+.pp-inbox .pp-list { min-width: 0; padding: 0; max-height: 69vh; overflow: auto; overscroll-behavior: contain; }
+.pp-list button.pp-item {
+  text-align: left; width: 100%; display: grid; grid-template-columns: minmax(0,1fr);
+  gap: 6px; padding: 16px; border: none; border-radius: 0; color: var(--ink);
+  border-bottom: 1px solid var(--line); box-shadow: none; font-weight: 400; justify-items: start;
+}
+.pp-list button.pp-item:last-child { border-bottom: 0; }
+.pp-item > * { max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.pp-item small { font-size: 12px; color: var(--muted); }
+.pp-item strong { font-size: 15px; }
+.pp-list button.pp-item[aria-current=true] { background: var(--pale); box-shadow: inset 3px 0 var(--green); }
+.pp-list button.pp-item[aria-current=true] small { color: var(--green); }
+.pp-list button.pp-item:hover { background: #f3f6ed; }
+.pp-list button.pp-item:focus-visible { outline-offset: -3px; }
+.pp-inbox .pp-detail, .pp-intake form {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; min-width: 0;
+}
+.pp-inbox .pp-note {
+  white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 0;
+  border-block: 1px solid var(--line); max-height: 35vh; overflow: auto;
+}
+.pp-inbox .pp-group { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.pp-topic p { margin: 8px 0 18px; }
+.pp-intake { width: min(548px,93vw); max-height: 90dvh; overflow: auto; }
+.pp-intake [role=alert] { color: #943d2d; font-size: 14px; }
+.pp-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.pp-intake label, .pp-detail label { display: grid; gap: 6px; min-width: 0; }
+.pp-intake :is(input,select,textarea), .pp-detail textarea { min-width: 0; width: 100%; }
+.pp-inbox .badge { overflow-wrap: anywhere; max-width: 100%; white-space: normal; }
+@media (max-width: 900px) {
+  .pp-split { grid-template-columns: minmax(0,1fr); }
+  .pp-inbox .pp-list { max-height: 255px; }
+}
+@media (max-width: 530px) {
+  .pp-fields { grid-template-columns: minmax(0,1fr); }
+  .pp-filters select { flex: 1 1 130px; }
+}
