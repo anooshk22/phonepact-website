@@ -14,7 +14,8 @@ const uid = () => crypto.randomUUID();
 const pages = {
   today: ["Overview", overview, "Store status, open work and the next release.", "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
   analytics: ["Analytics", analytics, "Store reports by platform and country.", "M4 20V10M11 20V4M18 20v-7"],
-  messages: ["Messages", inbox, "Group customer feedback and turn recurring issues into release work.", "M3 4h18v16H3zM3 6l9 7 9-7"],
+  feedback: ["Feedback", feedback, "Messages sent directly from PhonePact.", "M3 4h18v13H9l-6 4zM7 9h10M7 13h6"],
+  messages: ["Triage", inbox, "Group customer feedback and turn recurring issues into release work.", "M3 4h18v16H3zM3 6l9 7 9-7"],
   board: ["Board", board, "Follow each change across iOS, Android, the website and the backend.", "M3 4h7v16H3zM14 4h7v10h-7z"],
   tests: ["Tests", tests, "Recorded results by platform and source revision. Check the run date before release.", "M8 3h8M10 3v7L3 20h18l-7-10V3M7 14h10"],
   posts: ["Posts", posts, "Prepare an update, preview the layout and draft a matching email.", "M4 4h9M4 4v16h16v-9M9 15l1-4 9-9 3 3-9 9z"],
@@ -84,13 +85,14 @@ function openPage(page,focusId=""){
 function render(){
   if (!state || blocked) return;
   const [key,id]=location.hash.slice(1).split("/");
-  active=Object.hasOwn(pages,key)?key:"today";
+  active=Object.hasOwn(pages,key)?key:"analytics";
   const [name,show,sub]=pages[active];
   nav();
   showMetrics($("#metrics"),active,live,esc,refreshMetrics);
   document.title=name+" · PhonePact Desk";
   $("h1").textContent=name;
   $("#sub").textContent=sub;
+  document.body.dataset.page=active;
   const root=document.createElement("div");
   $("#workspace").replaceChildren(root);
   let focusId;
@@ -120,8 +122,8 @@ function overview({root}){
    <div class="today-line">
     ${entry("board",esc(state.versions[0]||"Next release"),next.length,"Open cards")}
     ${entry("tests","Client failures",counts.length?failures:"—",counts.length===2?"Latest client suites":"Partial records")}
-    ${entry("messages","Inbox",state.messages.filter(m=>!m.read).length,"Unread notes")}
-    ${entry("analytics","Store installs","— / —","Awaiting store reports")}
+    ${entry("messages","Triage",state.messages.filter(m=>!m.read).length,"Unread notes")}
+    ${entry("analytics","Store activity","— / —","Awaiting store reports")}
    </div>
    <div class="home-grid">
     <section class="panel stack">
@@ -136,7 +138,7 @@ function overview({root}){
      <div><b>Website</b><p>${esc(status.site)} <a href="https://getphonepact.com/" target="_blank" rel="noreferrer">Visit PhonePact ↗</a></p></div></section>
     </div>
    </div>
-   <p class="sources">Distribution notes are dated snapshots. Live totals refresh every three minutes while this tab is visible. Use redacted notes only.</p>
+   <p class="sources">Distribution notes are dated snapshots. Live totals refresh every three minutes.</p>
   </div>`;
   updateTotals();
   root.onclick=e=>{
@@ -161,6 +163,59 @@ function overview({root}){
     if(b?.dataset.key || b?.dataset.card) openPage(b.dataset.key||"board",b.dataset.card);
   };
 }
+// The feed is intentionally scoped to this mounted page. Do not put messages
+// in the editable state, global search index, URL, notes, or exported JSON.
+function feedback({root}) {
+  root.innerHTML=`<section class="panel firsthand">
+    <div class="between"><h2>From the apps</h2><div class="row">
+      <span data-time class="muted" role="status"></span>
+      <button data-fetch>Refresh</button></div></div>
+    <p class="muted">Private messages from Home and Profile. Excluded from workspace backups.</p>
+    <div data-feed></div>
+    <button data-older hidden>Show older feedback</button>
+  </section>`;
+  const stream=root.querySelector("[data-feed]");
+  const older=root.querySelector("[data-older]");
+  const fresh=root.querySelector("[data-fetch]");
+  const time=root.querySelector("[data-time]");
+  let after=null,busy=false,latest=0;
+  const short=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+  async function read(more=false) {
+    if(busy||blocked||!root.isConnected)return;
+    busy=fresh.disabled=older.disabled=true;
+    time.textContent="Checking…";
+    try {
+      const res=await api("feedback"+(more&&after?"?after="+encodeURIComponent(after):""));
+      if(!res.ok)throw Error();
+      const page=await res.json();
+      if(blocked||!root.isConnected)return;
+      const fragment=document.createDocumentFragment();
+      for(const row of page.rows) {
+        const entry=document.createElement("article");
+        const meta=document.createElement("small");
+        const body=document.createElement("p");
+        meta.textContent=[row.platform||"App",row.build&&"Build "+row.build,short.format(new Date(row.createdAt))].filter(Boolean).join("  ·  ");
+        body.textContent=row.text;
+        body.dir="auto";
+        entry.append(meta,body);fragment.append(entry);
+      }
+      if(!more)stream.replaceChildren();
+      stream.append(fragment);
+      if(!stream.childElementCount)stream.textContent="No feedback yet. New messages will appear here.";
+      after=page.next;older.hidden=!after;
+      latest=Date.now();
+      time.textContent="Checked "+new Date(latest).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+    } catch {
+      time.textContent="Couldn’t load feedback. Try again.";
+    } finally { busy=fresh.disabled=older.disabled=false; }
+  }
+  let browsing=false;
+  older.onclick=()=>{browsing=true;read(true)};
+  fresh.onclick=()=>{browsing=false;read()};
+  root.updateFeed=()=>{if(!browsing&&Date.now()-latest>55000&&!document.getSelection()?.toString())read()};
+  read();
+}
+
 function download(){
   if(!state)return;
   const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));
@@ -201,9 +256,14 @@ export function closeDesk(){
 export function openDesk(snapshot,request){
   state=snapshot;
   api=request;
-  $("#stamp").textContent="Private workspace";
+  $("#stamp").textContent="Owner workspace";
   render();
   refreshMetrics();
+  function pollFeedback(){
+    if(!document.hidden&&!blocked&&active==="feedback")$("#workspace").firstElementChild?.updateFeed?.();
+  }
+  setInterval(pollFeedback,60000);
+  document.addEventListener("visibilitychange",pollFeedback);
   setInterval(()=>{if(!document.hidden)refreshMetrics()},180000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-checked>180000)refreshMetrics()});
 }

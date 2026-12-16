@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exportCSV, importPlan, report } from "../desk/analytics.js";
+import { dailyAxis, dayDetails, exportCSV, importPlan, report } from "../desk/analytics.js";
 
 const today = "2026-12-16";
 const empty = { days: [], ratings: [] };
@@ -12,6 +12,7 @@ const plan = (rows, existing = []) => importPlan("days", "date,platform,download
 const view = (days, platform = "iOS", range = 30) => report({ ...empty,days }, platform, range,today);
 
 test("no data stays empty", () => {
+  assert.equal(dailyAxis([]).peak, null);
   assert.equal(view([]).points.length, 0);
   assert.equal(view([]).recent, null);
   assert.equal(view([]).mean, null);
@@ -21,6 +22,43 @@ test("no data stays empty", () => {
     assert.equal(data.countryTotal, 0);
     assert.deepEqual(data.countries, []);
   }
+});
+
+test("chart distinguishes a missing day from a reported zero and a partial total", () => {
+  const data = view([day(14,"iOS",0), day(16,"Android",9)], "", 30);
+  const axis = dailyAxis(data.points);
+  assert.equal(axis.complete,0);
+  assert.equal(axis.peak.date,"2026-12-16");
+  assert.equal(axis.peak.sum,9);
+  assert.match(dayDetails(data.points.at(-3),data.stores),/0 reported · iOS 0 · Android missing/);
+  assert.match(dayDetails(data.points.at(-2),data.stores),/iOS missing · Android missing/);
+  assert.doesNotMatch(dayDetails(data.points.at(-2),data.stores),/0 reported/);
+  assert.match(dayDetails(data.points.at(-1),data.stores),/9 reported · iOS missing · Android 9/);
+  assert.deepEqual([...data.through],[["iOS","2026-12-14"],["Android","2026-12-16"]]);
+  assert.equal(dailyAxis(view([day(15,"iOS",0)]).points).peak.date,"2026-12-15");
+});
+
+test("daily scale starts at zero, fits every value and never invents fractional counts", () => {
+  for (const n of [0,1,2,3,4,5,10,19,27,53,98,100,1234,99000]) {
+    const axis = dailyAxis(view([day(12,"iOS",n)]).points);
+    assert.ok(axis.max >= n && axis.max > 0);
+    assert.equal(axis.ticks.at(-1),0);
+    assert.equal(axis.ticks[0],axis.max);
+    assert.ok(axis.ticks.every(Number.isInteger));
+    assert.ok(axis.ticks.length <= 5);
+  }
+});
+
+test("all reported totals and rating coverage remain independent of the chart window", () => {
+  const days = [day(15,"iOS",1),{...day(1,"iOS",80),date:"2026-02-01"}];
+  const ratings = [{ platform:"iOS",country:"US",count:9,rating:4.5,date:today }];
+  const short = report({days,ratings},"",30,today);
+  assert.equal(short.sum,1);
+  assert.equal(short.total,81);
+  assert.equal(short.through.get("Android"),"");
+  assert.equal(short.mean,"4.50");
+  assert.deepEqual(short.ratingSources,["iOS · US"]);
+  assert.equal(report({days,ratings},"",0,today).sum,short.total);
 });
 
 test("country dates vary independently of graph range and rating snapshots", () => {

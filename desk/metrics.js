@@ -1,39 +1,40 @@
 import {proceeds} from "./feed.js";
+
 const num=n=>Number.isFinite(n)?n.toLocaleString():"—";
 const when=n=>new Date(n).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const money=n=>Number.isFinite(n)?n.toLocaleString("en-US",{style:"currency",currency:"USD"}):"—";
+
 export function showMetrics(el,page,m,esc,refresh){
   el.hidden=!["today","analytics","messages","users"].includes(page);
-  if(el.hidden)return;
-  const head=`<div class="between"><h2>PhonePact pulse</h2><span class="muted">${m?esc(when(m.at)):"Waiting for a reading"} <button type="button" data-sync>Refresh</button></span></div>`;
-  const card=(name,value,desc)=>`<div><span class="eyebrow">${esc(name)}</span><strong>${esc(value)}</strong><small>${esc(desc)}</small></div>`;
-  let items=[],lines=[];
+  if(el.hidden){el.replaceChildren();return}
+  const expanded=el.querySelector("details")?.open && el.dataset.page===page;
+  el.dataset.page=page;
+  const card=(label,value,context)=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(context)}</small></div>`;
+  const recent=k=>num(m[k+7])+" in 7 days · "+num(m[k+30])+" in 30";
+  const s=m?.stores, a=m?.apple;
+  const grid=page==="today"||page==="users"?
+    [["Profiles","profiles"],["Circles","circles"],["Written pacts","written"]].map(([title,k])=>card(title,num(m?.[k]),m?recent(k):"Loading…")).join("")+
+    (page==="today"?card("Monthly revenue",s?.rcAt?money(s.mrr):"—",s?.rcAt?num(s.active)+" active subscriptions":"RevenueCat unavailable"):
+      card("Pact events",num(m?.events7),"Last 7 days · "+num(m?.events30)+" in 30")):"";
+  const notes=[];
   if(m){
-    const times=(key)=>`${num(m[key+7])} in 7 days · ${num(m[key+30])} in 30`;
-    if(page==="today"||page==="analytics"||page==="users"){
-      items.push(card("Profiles",num(m.profiles),times("profiles")),card("Circles",num(m.circles),times("circles")),card("Written pacts",num(m.written),times("written")),card("Pact events · 7d",num(m.events7),num(m.events30)+" in 30 days"));
-      lines.push("Counts include test records. One person can generate multiple events. Delivery and active users are measured separately when available.");
+    if(["users","today","analytics"].includes(page)){
+      notes.push(["Activity",num(m.events7)+" pact events over 7 days · "+num(m.events30)+" in 30 days. Counts include test records and repeat events."]);
+      notes.push(["Accounts",num(m.subscriptions)+" subscription flags · "+num(m.supporter)+" Supporter flags. Groups can overlap."]);
     }
-    if(page==="messages"||page==="today"){
-      lines.push(`${num(m.feedback)} feedback records  ·  ${num(m.reports)} open reports  ·  ${num(m.proposals)} pending community suggestions`);
-      if(page==="messages")lines.push("For privacy, source messages stay in their original systems. The inbox below holds your redacted notes.");
+    if(page!=="users"){
+      notes.push(["Feedback",num(m.feedback)+" submissions · "+num(m.reports)+" open reports · "+num(m.proposals)+" suggestions"]);
     }
-    if(page==="analytics"||page==="today"){
-      const a=m.apple, s=m.stores;
-      lines.push(`US App Store  ·  ${a?`v${a.version}  ·  ${a.rating?.toFixed(2)??"—"} stars from ${num(a.count)} ratings`:"Unavailable"}  ·  Website HTTP ${num(m.site)}`);
-      if(s?.iosAt)lines.push(`App Store Connect  ·  ${when(s.iosAt)}  ·  ${s.release}  ·  Beta build ${s.beta}  ·  ${num(s.reviewCount)} written reviews`);
-      if(s?.playAt)lines.push(`Google Play  ·  ${when(s.playAt)}  ·  ${num(s.monthly)} active monthly products  ·  ${num(s.single)} one-time products  ·  ${num(s.reviewRecent)} recent reviews`);
-      if(s?.rcAt){
-        const money=n=>n.toLocaleString("en-US",{style:"currency",currency:"USD"});
-        lines.push(`RevenueCat · ${when(s.rcAt)} · ${num(s.active)} active subscriptions · ${money(s.mrr)} monthly recurring revenue · ${money(s.revenue)} revenue in 28 days`);
-        if(page==="analytics")lines.push(`${num(s.trials)} active trials · ${num(s.newCustomers)} new RevenueCat customers in 28 days. This includes people who have never paid.`);
-      }else lines.push("RevenueCat update unavailable.");
-      if(page==="analytics"){
-        lines.push(`Account flags  ·  ${num(m.subscriptions)} marked subscribed  ·  ${num(m.supporter)} marked Supporter. These groups can overlap and include test accounts.`);
-        lines.push(proceeds(s));
-        lines.push("Apple counts first downloads. Google Play counts device installs. The two stores report on different dates. Verified store reports take precedence over manual entries. A dash means no verified reading.");
-      }
+    if(["today","analytics"].includes(page)){
+      notes.push(["App Store · US",a?`v${a.version} · ${num(a.rating)} stars from ${num(a.count)} ratings`:"Unavailable"]);
+      notes.push(["Apple",s?.iosAt?`${when(s.iosAt)} · ${s.release} · Beta ${s.beta} · ${num(s.reviewCount)} written reviews`:"Awaiting report"]);
+      notes.push(["Google Play",s?.playAt?`${when(s.playAt)} · ${num(s.monthly)} monthly products · ${num(s.single)} one-time · ${num(s.reviewRecent)} recent reviews`:"Awaiting report"]);
+      notes.push(["RevenueCat",s?.rcAt?`${when(s.rcAt)} · ${num(s.active)} active subscriptions · ${money(s.mrr)} MRR · ${money(s.revenue)} in 28 days · ${num(s.trials)} trials · ${num(s.newCustomers)} new customer records in 28 days, including non-payers`:"Awaiting report"]);
+      notes.push(["Proceeds",proceeds(s)],["Website","HTTP "+num(m.site)]);
     }
   }
-  el.innerHTML=`<section class="panel stack">${head}${items.length?`<div class="pulse-grid">${items.join("")}</div>`:""}<div>${lines.map(l=>`<p class="muted">${esc(l)}</p>`).join("")}</div></section>`;
+  el.innerHTML=`${grid?`<div class="pulse-grid">${grid}</div>`:""}<div class="readings">
+    <details ${expanded?"open":""}><summary>Data sources</summary><dl>${notes.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")||"Waiting for reports"}</dl></details>
+    <div class="row"><span>${m?esc(when(m.at)):"Waiting for data"}</span><button data-sync type="button" aria-label="Refresh data"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-6v6h-6"/></svg>Refresh</button></div></div>`;
   el.querySelector("button").onclick=e=>{e.currentTarget.textContent="Refreshing…";refresh()};
 }

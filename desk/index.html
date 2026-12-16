@@ -17,20 +17,19 @@
 </head>
 <body class="locked">
   <aside>
-    <div class="identity"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#e1eccd"/><g fill="none" stroke="#204636" stroke-width="2.2"><rect x="8" y="11" width="13" height="18" rx="6.5" transform="rotate(37 14 20)"/><rect x="15" y="7" width="13" height="18" rx="6.5" transform="rotate(37 21 16)"/></g></svg>PhonePact <span>Desk</span></div>
+    <div class="identity"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#156651"/><g fill="none" stroke="white" stroke-width="2.2"><rect x="8" y="11" width="13" height="18" rx="6.5" transform="rotate(37 14 20)"/><rect x="15" y="7" width="13" height="18" rx="6.5" transform="rotate(37 21 16)"/></g></svg>PhonePact <span>Desk</span></div>
+    <button id="search" type="button" aria-label="Search workspace"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search</span><kbd>/</kbd></button>
     <nav aria-label="Workspace"></nav>
-    <div class="local"><b>Private workspace</b><span>Owner access only</span><button type="button" id="backup">Export backup ↓</button></div>
+    <div class="local"><b>Private workspace</b><span>Owner access only</span><button type="button" id="backup">Export backup</button></div>
   </aside>
   <main>
     <section id="gate" class="panel stack" aria-label="Sign in">
-      <div class="identity"><svg width="40" height="40" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#dfeccb"/><g fill="none" stroke="#204636" stroke-width="2.2"><rect x="8" y="11" width="13" height="18" rx="6.5" transform="rotate(37 14 20)"/><rect x="15" y="7" width="13" height="18" rx="6.5" transform="rotate(37 21 16)"/></g></svg>PhonePact</div>
-      <div class="eyebrow">Private workspace</div>
-      <h2>PhonePact Desk</h2><p class="muted" id="access" role="status">Use your authorized Google account to continue. Access ends when you close this tab.</p>
+      <div class="identity"><svg width="40" height="40" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#156651"/><g fill="none" stroke="white" stroke-width="2.2"><rect x="8" y="11" width="13" height="18" rx="6.5" transform="rotate(37 14 20)"/><rect x="15" y="7" width="13" height="18" rx="6.5" transform="rotate(37 21 16)"/></g></svg>PhonePact <span>Desk</span></div>
+      <h2>Sign in to Desk</h2><p class="muted" id="access" role="status">Use the owner’s Google account. Closing this tab ends your session.</p>
       <button id="login" type="button" class="primary" disabled>Continue with Google</button>
       <a href="../">Return to PhonePact</a>
     </section>
-    <div class="mast"><span id="stamp">PhonePact · Private</span><button id="logout" type="button">Sign out</button><button id="search" type="button">Search workspace <kbd>/</kbd></button></div>
-    <header><h1 tabindex="-1">PhonePact Desk</h1><p class="muted" id="sub">Sign in to continue.</p></header>
+    <header class="mast"><div><h1 tabindex="-1">PhonePact Desk</h1><p class="muted" id="sub">Sign in to continue.</p></div><span id="stamp"></span><button id="logout" type="button">Sign out</button></header>
     <div id="metrics" hidden></div><div id="workspace"></div>
   </main>
   <dialog id="find"><div class="between"><h2>Search workspace</h2><button id="close" type="button">Close</button></div><input id="query" type="search" placeholder="Search work, tests, posts and cases" aria-label="Search workspace"><div id="results"></div></dialog>
