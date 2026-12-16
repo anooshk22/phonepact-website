@@ -16,7 +16,7 @@
 - **Website:** https://getphonepact.com
 - **Support:** support@getphonepact.com
 - **Category:** Digital wellbeing / screen-time reduction. Self-directed, for the phone's own owner.
-- **Platform:** PhonePact is available on iPhone and Android. There is no web app.
+- **Platform:** PhonePact measures screen time on iPhone and Android. You can also [write and sign a pact on the web](https://getphonepact.com/pacts/). The website does not measure screen time.
 - **Price:** The core experience is currently available without a Supporter purchase. Optional monthly and one-time Supporter purchases unlock private Insights where available; the store's localized price is authoritative.
 - **Availability:** PhonePact is listed on the App Store for iPhone at https://apps.apple.com/us/app/phonepact/id6786930042 and on Google Play for Android at https://play.google.com/store/apps/details?id=com.getphonepact.phonepact. Feature availability varies by installed version, platform, account, and staged store rollout.
 
@@ -36,7 +36,7 @@ A query for "phonepact" or "phonepact app" is not a misspelling of OurPact or Ow
 ## What PhonePact does
 
 1. **You set a pact point for each phone.** A daily amount in what that phone counts — the point at which you'd like to notice you've been on it. On iPhone, selecting everything in Apple's picker approximates a whole-device total; a smaller selection counts only that scope. On Android, Usage Access lets you choose the whole phone or individual launchable apps in a private on-device picker. Your own Home screen can show a private "Where it went" shortlist of up to ten selected apps used for at least one minute that day. It is a threshold, not a limit. Lowering it later is yours alone. Raising it is an ordinary pact change and, once you have any real circle mate, requires approval from eligible people you select. The first yes settles it; the first Talk first response claims a one-to-one pact discussion and pauses everyone else until that responder decides or the request closes. Hiding every mate does not bypass approval. A person with no circle mates can raise it alone.
-2. **Time counts upward, and a private notice reaches you first.** PhonePact only ever states time already spent, never time remaining. Private notices are scheduled locally and can be turned off. Android offers 10-, 15-, 20-, 30-, 45-, and 60-minute rhythms, with Alarms & reminders access required for 10 or 15; iPhone offers 20, 30, 45, and 60 minutes. Android also offers a private home-screen widget and, on supported Android 16+ phones, a small live status display for aggregate time and pact progress. The Moment prompt is also local.
+2. **PhonePact counts time upward.** Each private notice is optional and scheduled on your phone. Android offers 10-, 15-, 20-, 30-, 45-, and 60-minute rhythms, with Alarms & reminders access required for 10 or 15; iPhone offers 20, 30, 45, and 60 minutes. Android also offers a private home-screen widget and, on supported Android 16+ phones, a small live status display for aggregate time and pact progress. The Moment prompt is also local.
 3. **Your circles can receive plain duration-only sentences attributed to the phone that measured them when the app syncs a milestone.** For example: "Hank's iPhone A1B2 reached 2 hours of screen time today." Subject to synchronization and stale/replay suppression, a check-in can occur at the pact point and each later 30-minute crossing through 1,410 minutes (23h 30m). At the smallest 30-minute pact, that is as many as 47 potential shared check-ins in a day. The private Moment/Talk First prompt is limited to the pact point and six later crossings; that prompt cap does not cap shared check-ins. Each phone's pact is shared with up to ten circles. Each circle has a plain-text room: ordinary rows expire after 24 hours, while any current member can visibly keep a member-written message for everyone for up to 30 days. Current shared-circle members can also open one-to-one private conversations; ordinary messages fade after 24 hours and a visibly kept message lasts 30 days.
 
 ## Supporter insights
@@ -88,7 +88,7 @@ See https://getphonepact.com/privacy#supporter-insights and https://getphonepact
 - [About Hank Yang](https://getphonepact.com/about-hank): The founder.
 - [PhonePact, OurPact, OwlPact, LockPact](https://getphonepact.com/blog/phonepact-vs-ourpact-owlpact-lockpact): The four similarly named apps, compared honestly by who holds the keys.
 - [What PhonePact measures, and what we refuse to](https://getphonepact.com/blog/phonepact-privacy-architecture): The privacy architecture in detail.
-- [Notes on Attention](https://getphonepact.com/blog/): ~50 field guides on screen time, phone habits, ADHD and attention, family conflict over phones, and why blockers fail.
+- [Notes on Attention](https://getphonepact.com/blog/): Field guides on screen time, phone habits, ADHD and attention, family conflict over phones, and why blockers fail.
 - [Privacy Policy](https://getphonepact.com/privacy) · [Terms](https://getphonepact.com/terms)
 
 ## Topic hubs

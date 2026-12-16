@@ -30,30 +30,30 @@
 
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="styles.css?v=20261216-1">
-  <!-- ══════════════════════════════════════════════════════════════════════
-       CANONICAL ENTITY GRAPH — the one place PhonePact is defined.
-       Every other page (and every blog post) points at these @ids, so the
-       whole site describes one brand instead of fifty loosely-named ones.
-
-       Why this is so verbose: search and AI engines will not assert that a
-       brand exists on the word of a single domain. "PhonePact" also sits in a
-       dense name cluster (OurPact, OwlPact, LockPact, Pact), so with nothing
-       to distinguish it, a resolver treats the query as a misspelling of the
-       better-known neighbour and answers about them instead. alternateName,
-       disambiguatingDescription and sameAs are the properties that break that
-       collapse. Keep them accurate and keep them in sync across pages.
-
-       sameAs is the single highest-value field here, and it must list only
-       profiles that actually exist and actually link back — an unverifiable
-       claim is worse than an absent one. Organization currently has the
-       LinkedIn company page. Add each further URL as it goes live: Product
-       Hunt, Crunchbase, AlternativeTo, X/Instagram, Wikidata. The App Store
-       listing goes on SoftwareApplication.sameAs, installUrl, and downloadUrl.
-       ══════════════════════════════════════════════════════════════════════ -->
+  <!-- The page title describes the product. The shared site and app name
+       stays PhonePact. Keep these entities aligned with the explainer and
+       ethos pages, and keep store URLs identical to the visible links. -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://getphonepact.com/#page",
+        "url": "https://getphonepact.com/",
+        "name": "PhonePact | Screen Time Without Lockouts",
+        "description": "Set a daily screen time goal on iPhone or Android. Friends can get a shared check-in when you reach your pact point. Your apps and sites stay private.",
+        "inLanguage": "en-US",
+        "isPartOf": {"@id": "https://getphonepact.com/#website"},
+        "mainEntity": {"@id": "https://getphonepact.com/#app"},
+        "publisher": {"@id": "https://getphonepact.com/#organization"},
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://getphonepact.com/assets/social-preview.png?v=4",
+          "width": 1200,
+          "height": 630
+        }
+      },
       {
         "@type": "WebSite",
         "@id": "https://getphonepact.com/#website",
@@ -61,7 +61,7 @@
         "alternateName": ["Phone Pact", "PhonePact app", "getphonepact.com"],
         "url": "https://getphonepact.com/",
         "inLanguage": "en-US",
-        "description": "The official website of PhonePact, a screen-time app for iPhone and Android built on self-directed goals and trusted accountability circles.",
+        "description": "PhonePact is a screen time app for iPhone and Android. Set a daily pact point and ask friends for support without locking your apps.",
         "publisher": {"@id": "https://getphonepact.com/#organization"},
         "about": {"@id": "https://getphonepact.com/#app"}
       },
@@ -83,8 +83,8 @@
         "image": {"@id": "https://getphonepact.com/#logo"},
         "email": "support@getphonepact.com",
         "foundingDate": "2026",
-        "slogan": "A daily pact point with people you trust.",
-        "description": "PhonePact LLC is the independent company behind PhonePact, a mobile app available on iPhone and Android. It uses self-directed goals, private notices, and check-ins shared with trusted circles, without app lockouts or surveillance.",
+        "slogan": "Screen time without lockouts.",
+        "description": "PhonePact LLC makes PhonePact, a screen time app for iPhone and Android.",
         "disambiguatingDescription": "PhonePact LLC is an independent US company founded by Hank Yang in 2026. It is not affiliated with, owned by, or related to any other company with a similarly spelled name, and it does not make parental-control or child-monitoring software.",
         "knowsAbout": [
           "Screen time reduction",
@@ -94,12 +94,11 @@
           "Attention and technology ethics"
         ],
         "founder": {"@id": "https://getphonepact.com/about-hank#hank"},
-        "brand": {"@id": "https://getphonepact.com/#app"},
         "contactPoint": {
           "@type": "ContactPoint",
           "contactType": "customer support",
           "email": "support@getphonepact.com",
-          "url": "https://getphonepact.com/#feedback",
+          "url": "https://getphonepact.com/support",
           "availableLanguage": "English"
         },
         "sameAs": ["https://www.linkedin.com/company/phonepact-llc"]
@@ -114,19 +113,15 @@
         "applicationSubCategory": "Digital Wellbeing",
         "operatingSystem": "iOS, Android",
         "inLanguage": "en-US",
-        "description": "PhonePact helps you reduce your own screen time. Each registered phone has its own daily pact point and private notices, and trusted circles can receive duration-only shared check-ins attributed to that phone when it syncs that point and later milestones. It never blocks or locks an app. Automatically collected app and site identities stay on the phone; members can read details you choose to write in shared text.",
+        "description": "PhonePact helps you reduce screen time without lockouts on iPhone and Android. Choose a daily pact point and get private notices. When your phone syncs, your circle can receive shared check-ins showing the duration. App and site names stay private.",
         "disambiguatingDescription": "PhonePact is a self-directed screen-time app for the phone's own owner. It is not a parental-control or child-monitoring app, it does not block, lock or restrict apps, and it is unrelated to similarly named parental-control products.",
         "featureList": [
-          "Counts the Apple Screen Time scope selected on iPhone; on Android, choose the whole phone or individual launchable apps through Usage Access",
-          "A private on-device Where it went summary shows up to ten selected apps used for at least one minute today",
-          "A locally scheduled private notice before your pact, and duration-only shared check-ins routed when synced",
-          "Lowering is yours; raising requires approval once you have a circle mate",
-          "Each phone's pact, shared with up to ten circles",
-          "Ordinary room rows expire after 24 hours; member-written messages can be visibly kept for up to 30 days",
-          "No app blocking and no lockouts — nothing to bypass",
-          "Your circles can receive duration-only check-ins when the app syncs; exact app and site activity stays on your device"
+          "Set a daily pact point for each phone",
+          "Choose private notices about your screen time",
+          "Share duration with a circle of people you trust",
+          "Keep using your apps after you reach your pact point"
         ],
-        "screenshot": "https://getphonepact.com/assets/social-preview.png",
+        "image": {"@id": "https://getphonepact.com/#logo"},
         "isAccessibleForFree": true,
         "isFamilyFriendly": true,
         "publisher": {"@id": "https://getphonepact.com/#organization"},
@@ -180,7 +175,7 @@
     <li><a href="ethos">Ethos</a></li>
     <li><a href="studies">Studies</a></li>
     <li><a href="blog/">Blog</a></li>
-    <li><a href="#feedback">Contact</a></li>
+    <li><a href="#contact">Contact</a></li>
   </ul>
 </nav>
 
@@ -191,19 +186,19 @@
 <section class="hero section" id="hero">
   <div class="hero__layout">
     <div class="hero__copy">
-      <h1 class="hero__tagline">You were never supposed to fight the algorithm alone.</h1>
-      <p class="hero__title">A daily pact point with people you trust.</p>
-      <p class="hero__summary">Choose a daily screen time goal. When you reach it, your circle can get a shared check-in showing the duration. The apps and sites you use stay private.</p>
+      <p class="hero__tagline">You were never supposed to fight the algorithm alone.</p>
+      <h1 class="hero__title">Screen time without lockouts.</h1>
+      <p class="hero__summary">Set a daily screen time goal, your pact point. When you reach it, friends can get a shared check-in showing how long you spent. Your apps and sites stay private.</p>
       <div class="hero__actions">
         <a class="store-badge-link" href="https://apps.apple.com/us/app/phonepact/id6786930042" aria-label="Download PhonePact on the App Store">
-          <img class="store-badge" src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/en-us?size=250x83" alt="Download on the App Store" width="180" height="60">
+          <img class="store-badge" src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/en-us?size=250x83" alt="Download on the App Store" width="180" height="60" decoding="async">
         </a>
         <a class="store-badge-link" href="https://play.google.com/store/apps/details?id=com.getphonepact.phonepact" aria-label="Get PhonePact on Google Play">
-          <img class="store-badge store-badge--google" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" width="194" height="75">
+          <img class="store-badge store-badge--google" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" width="194" height="75" decoding="async">
         </a>
         <a class="hero__text-link" href="#how-it-works">See how it works <span aria-hidden="true">↓</span></a>
       </div>
-      <p class="hero__availability">Available now on the App Store and Google Play</p>
+      <p class="hero__availability">Free to download on iPhone and Android</p>
       <p class="hero__pacts">Prefer a written promise? <a href="pacts/">Start a pact on the web <span aria-hidden="true">→</span></a> Sign in with the same PhonePact account to keep it.</p>
       <ul class="hero__proof" aria-label="PhonePact principles">
         <li>Self-directed</li>
@@ -211,7 +206,7 @@
         <li>No ads or data selling</li>
       </ul>
     </div>
-    <div class="hero__product" aria-label="Preview of the PhonePact daily intention screen">
+    <div class="hero__product" role="group" aria-label="Example PhonePact screen" data-nosnippet>
       <div class="phone-frame phone-frame--hero">
         <div class="phone-frame__speaker" aria-hidden="true"></div>
         <div class="phone-ui">
@@ -225,7 +220,7 @@
             <p class="phone-ui__copy">screen time today</p>
             <p class="phone-ui__goal">checked 9:15 PM</p>
 
-            <div class="phone-ui__arc" aria-label="1 hour 47 minutes of screen time today, against a pact point of 2 hours 30 minutes">
+            <div class="phone-ui__arc" role="img" aria-label="1 hour 47 minutes of screen time today, against a pact point of 2 hours 30 minutes">
               <svg viewBox="0 0 260 140" aria-hidden="true">
                 <path d="M 16 116 A 114 114 0 0 1 244 116" class="phone-ui__arc-track"/>
                 <path d="M 16 116 A 114 114 0 0 1 200.8 26.6" class="phone-ui__arc-fill"/>
@@ -268,21 +263,18 @@
       <div class="issue__content">
         <h2 class="issue__header reveal stagger-1">The Issue</h2>
         <div class="issue__text reveal stagger-2">
-          <p>The dominant approach to reducing screen time is built on prevention and a <span style="font-weight: bold;">distrust of your future self</span>. </p>
-<p>Parents confiscate phones. Adults install app blockers. These methods make you reliant on them to solve the problem.</p>
-		
-          <p>Restriction helps in the moment, but it doesn't teach true self-regulation.</p>
-          <p>PhonePact explores another path: <span class="issue__emphasis">strengthening</span> awareness and agency with support from people you trust.</p>
-		<p>We built PhonePact around that design thesis.</p>
+          <p>What happens when you reach a screen time limit and tap &ldquo;Ignore&rdquo;? It can be easy to keep scrolling.</p>
+          <p>With PhonePact, you can ask a friend to help you notice that moment. You choose your goal and who can see a shared check-in. Your apps stay open.</p>
+          <p>Explore <a href="/beyond-blockers">alternatives to app blockers</a> or try a <a href="/family-phone-peace">family screen time pact</a>.</p>
         </div>
       </div>
       <div class="issue__cards reveal stagger-3">
-        <a href="ethos" class="floating-card" aria-label="Open ethos page">
+        <a href="ethos" class="floating-card">
           <p class="floating-card__label">Philosophy</p>
           <p class="floating-card__title">Our Screen-Time Ethos</p>
           <p class="floating-card__arrow">Read Manifesto <span>&rarr;</span></p>
         </a>
-        <a href="studies" class="floating-card" aria-label="Open studies page">
+        <a href="studies" class="floating-card">
           <p class="floating-card__label">Studies</p>
           <p class="floating-card__title">Research Deeper: Studies Backing Our Approach</p>
           <p class="floating-card__arrow">Explore <span>&rarr;</span></p>
@@ -337,7 +329,7 @@
     <div class="product-flow reveal stagger-2" id="how-it-works">
       <article class="product-step">
         <span class="product-step__number">01</span>
-        <div class="mini-phone mini-phone--intention">
+        <div class="mini-phone mini-phone--intention" data-nosnippet>
           <p class="mini-phone__eyebrow">Daily pact point</p>
           <div class="demo-intention__value" id="demo-intention-value" aria-live="polite">2h 30m</div>
           <div class="demo-stepper" aria-label="Adjust daily intention">
@@ -353,7 +345,7 @@
       </article>
       <article class="product-step">
         <span class="product-step__number">02</span>
-        <div class="mini-phone mini-phone--checkin">
+        <div class="mini-phone mini-phone--checkin" data-nosnippet>
           <p class="mini-phone__eyebrow">Private notice</p>
           <div class="demo-checkin__time">2h 20m</div>
           <div class="demo-checkin__arc" aria-hidden="true">
@@ -378,11 +370,11 @@
           </div>
         </div>
         <h3>Notice the moment</h3>
-        <p>Get calm reminders of time passed without alarms, shame, or a hard lock.</p>
+        <p>Choose when to get a private notice about your screen time. Only you see it, and your apps stay open.</p>
       </article>
       <article class="product-step">
         <span class="product-step__number">03</span>
-        <div class="mini-phone mini-phone--circle">
+        <div class="mini-phone mini-phone--circle" data-nosnippet>
           <p class="mini-phone__eyebrow">Your circle</p>
           <div class="mini-phone__request" id="demo-circle-request">
             <div class="mini-phone__request-head">
@@ -449,7 +441,7 @@
         <div class="about__identity reveal stagger-1">
           <img src="assets/hank.jpg" alt="Hank Yang, Founder of PhonePact" class="about__photo" loading="lazy" decoding="async" width="300" height="300">
           <div>
-            <h3 class="about__name">Hank Yang</h3>
+            <h3 class="about__name"><a href="/about-hank">Hank Yang</a></h3>
             <p class="about__title">Harvard University, MTS &rsquo;26</p>
           </div>
         </div>
@@ -540,7 +532,7 @@
   <div class="container">
     <div class="footer__legal">
       <p class="footer__copyright">&copy; 2026 PhonePact LLC. All rights reserved.</p>
-      <p>New here? Start with <a href="what-is-phonepact">what PhonePact is</a>.</p>
+      <p>New here? Learn <a href="/what-is-phonepact">how PhonePact works</a> or <a href="/support">get help with the app</a>.</p>
       <p>No advertising pixels. No sale of personal information. Read our <a href="terms">Terms</a> and <a href="privacy">Privacy Policy</a>, or contact <a href="mailto:support@getphonepact.com">support@getphonepact.com</a>.</p>
       <p>Apple and the Apple logo are trademarks of Apple Inc. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.</p>
     </div>

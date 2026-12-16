@@ -23,10 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="/blog/blog.css?v=20260927-1"/>
-<!-- Canonical entity graph — keep byte-identical with index.html and ethos.html.
-     Duplicated rather than shared because @id references only resolve within a
-     single page, and this site has no build step to inline a partial.
-     See index.html for the full rationale. -->
+<!-- Keep the site, organization and app entities aligned with index.html. -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -38,7 +35,7 @@
       "alternateName": ["Phone Pact", "PhonePact app", "getphonepact.com"],
       "url": "https://getphonepact.com/",
       "inLanguage": "en-US",
-      "description": "The official website of PhonePact, a screen-time app for iPhone and Android built on self-directed goals and trusted accountability circles.",
+      "description": "PhonePact is a screen time app for iPhone and Android. Set a daily pact point and ask friends for support without locking your apps.",
       "publisher": {"@id": "https://getphonepact.com/#organization"},
       "about": {"@id": "https://getphonepact.com/#app"}
     },
@@ -60,8 +57,8 @@
       "image": {"@id": "https://getphonepact.com/#logo"},
       "email": "support@getphonepact.com",
       "foundingDate": "2026",
-      "slogan": "Not another app blocker. A pact with people you trust.",
-      "description": "PhonePact LLC is the independent company behind PhonePact, a mobile app available on iPhone and Android. It uses self-directed goals, private notices, and check-ins shared with trusted circles, without app lockouts or surveillance.",
+      "slogan": "Screen time without lockouts.",
+      "description": "PhonePact LLC makes PhonePact, a screen time app for iPhone and Android.",
       "disambiguatingDescription": "PhonePact LLC is an independent US company founded by Hank Yang in 2026. It is not affiliated with, owned by, or related to any other company with a similarly spelled name, and it does not make parental-control or child-monitoring software.",
       "knowsAbout": [
         "Screen time reduction",
@@ -71,12 +68,11 @@
         "Attention and technology ethics"
       ],
       "founder": {"@id": "https://getphonepact.com/about-hank#hank"},
-      "brand": {"@id": "https://getphonepact.com/#app"},
       "contactPoint": {
         "@type": "ContactPoint",
         "contactType": "customer support",
         "email": "support@getphonepact.com",
-        "url": "https://getphonepact.com/#feedback",
+        "url": "https://getphonepact.com/support",
         "availableLanguage": "English"
       },
       "sameAs": ["https://www.linkedin.com/company/phonepact-llc"]
@@ -91,19 +87,15 @@
       "applicationSubCategory": "Digital Wellbeing",
       "operatingSystem": "iOS, Android",
       "inLanguage": "en-US",
-      "description": "PhonePact helps you reduce your own screen time. Each registered phone has its own daily pact point and private notices, and trusted circles can receive duration-only shared check-ins attributed to that phone when it syncs that point and later milestones. It never blocks or locks an app. Automatically collected app and site identities stay on the phone; members can read details you choose to write in shared text.",
+      "description": "PhonePact helps you reduce screen time without lockouts on iPhone and Android. Choose a daily pact point and get private notices. When your phone syncs, your circle can receive shared check-ins showing the duration. App and site names stay private.",
       "disambiguatingDescription": "PhonePact is a self-directed screen-time app for the phone's own owner. It is not a parental-control or child-monitoring app, it does not block, lock or restrict apps, and it is unrelated to similarly named parental-control products.",
       "featureList": [
-          "Counts the Apple Screen Time scope selected on iPhone; on Android, choose the whole phone or individual launchable apps through Usage Access",
-          "A private on-device Where it went summary shows up to ten selected apps used for at least one minute today",
-        "A locally scheduled private notice before your pact, and duration-only shared check-ins routed when synced",
-        "Lowering is yours; raising requires approval once you have a circle mate",
-        "Each phone's pact, shared with up to ten circles",
-        "Ordinary room rows expire after 24 hours; member-written messages can be visibly kept for up to 30 days",
-        "No app blocking and no lockouts — nothing to bypass",
-        "Your circles can receive duration-only check-ins when the app syncs; exact app and site activity stays on your device"
+        "Set a daily pact point for each phone",
+        "Choose private notices about your screen time",
+        "Share duration with a circle of people you trust",
+        "Keep using your apps after you reach your pact point"
       ],
-      "screenshot": "https://getphonepact.com/assets/social-preview.png",
+      "image": {"@id": "https://getphonepact.com/#logo"},
       "isAccessibleForFree": true,
       "isFamilyFriendly": true,
       "publisher": {"@id": "https://getphonepact.com/#organization"},
@@ -127,7 +119,7 @@
 }
 </script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "@id": "https://getphonepact.com/what-is-phonepact#page", "url": "https://getphonepact.com/what-is-phonepact", "name": "What Is PhonePact? The Screen-Time App, Explained", "description": "PhonePact is a mobile app by PhonePact LLC that helps you reduce your own screen time through a daily goal and duration-only check-ins shared with people you trust. No blocking, no lockouts, no monitoring.", "inLanguage": "en-US", "datePublished": "2026-07-30", "dateModified": "2026-10-16", "isPartOf": {"@id": "https://getphonepact.com/#website"}, "about": {"@id": "https://getphonepact.com/#app"}, "mainEntity": {"@id": "https://getphonepact.com/#app"}, "publisher": {"@id": "https://getphonepact.com/#organization"}, "author": {"@id": "https://getphonepact.com/about-hank#hank"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "@id": "https://getphonepact.com/what-is-phonepact#faq", "mainEntity": [{"@type": "Question", "name": "What is PhonePact?", "acceptedAnswer": {"@type": "Answer", "text": "PhonePact is a mobile app that helps you reduce your own screen time. You choose a daily pact point for each phone, and trusted circles can receive duration-only shared check-ins attributed to that phone when the app syncs that point and later 30-minute crossings through 23h 30m of measured use. At the smallest 30-minute pact, that is as many as 47 potential shared check-ins in a day. The private Moment/Talk First prompt is separately limited to the pact point and six later crossings. It never blocks or locks an app."}}, {"@type": "Question", "name": "Who makes PhonePact?", "acceptedAnswer": {"@type": "Answer", "text": "PhonePact is made by PhonePact LLC, an independent US company founded in 2026 by Hank Yang, who holds a Master of Theological Studies from Harvard Divinity School and previously built internet businesses reaching millions of people."}}, {"@type": "Question", "name": "What platform does PhonePact run on?", "acceptedAnswer": {"@type": "Answer", "text": "PhonePact is available on iPhone and Android. There is no web app."}}, {"@type": "Question", "name": "How much does PhonePact cost?", "acceptedAnswer": {"@type": "Answer", "text": "The core experience is currently available without a Supporter purchase. Optional monthly and one-time Supporter purchases unlock private Insights where available, at the localized price the store shows before confirmation. Availability varies by installed version, platform, account, and staged store rollout."}}, {"@type": "Question", "name": "Does PhonePact block or lock apps?", "acceptedAnswer": {"@type": "Answer", "text": "No. PhonePact has no blocking, no lockouts, no app limits and no override code, because there is nothing to override. It measures time, tells you privately, and can send your circle narrow duration-threshold check-ins without automatically including app or site identities; details you write in a shared note are visible to its readers."}}, {"@type": "Question", "name": "Is PhonePact a parental control app?", "acceptedAnswer": {"@type": "Answer", "text": "No. PhonePact is installed by the person whose screen time it measures, on their own phone. There is no parent dashboard, no remote control of another device, and no access to another person's app-level measurement. Members can read details you choose to write in shared text. PhonePact is intended for people 13 and older (14 and older in South Korea and Spain)."}}, {"@type": "Question", "name": "What does my circle actually see?", "acceptedAnswer": {"@type": "Answer", "text": "The only usage measurement in a shared check-in is the duration. It is attributed to a member and short phone label, carries an event time, and may include a short note the member deliberately adds. The measurement payload contains no app or site identities, typed content, location, or comparisons. Members can read app or other details you deliberately type in a shared note or message. On iPhone, Apple selection details stay on the phone; on Android, package-level Usage Access details stay on the phone and are not sent."}}, {"@type": "Question", "name": "Is PhonePact available yet?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. PhonePact is available on the App Store and Google Play. Feature availability varies by installed version, platform, account, and staged store rollout."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "@id": "https://getphonepact.com/what-is-phonepact#faq", "mainEntity": [{"@type": "Question", "name": "What is PhonePact?", "acceptedAnswer": {"@type": "Answer", "text": "PhonePact is a mobile app that helps you reduce your own screen time. You choose a daily pact point for each phone, and trusted circles can receive duration-only shared check-ins attributed to that phone when the app syncs that point and later 30-minute crossings through 23h 30m of measured use. At the smallest 30-minute pact, that is as many as 47 potential shared check-ins in a day. The private Moment/Talk First prompt is separately limited to the pact point and six later crossings. It never blocks or locks an app."}}, {"@type": "Question", "name": "Who makes PhonePact?", "acceptedAnswer": {"@type": "Answer", "text": "PhonePact is made by PhonePact LLC, an independent US company founded in 2026 by Hank Yang, who holds a Master of Theological Studies from Harvard Divinity School and previously built internet businesses reaching millions of people."}}, {"@type": "Question", "name": "What platform does PhonePact run on?", "acceptedAnswer": {"@type": "Answer", "text": "PhonePact measures screen time on iPhone and Android. You can also write and sign a pact on the web. The website does not measure screen time."}}, {"@type": "Question", "name": "How much does PhonePact cost?", "acceptedAnswer": {"@type": "Answer", "text": "The core experience is currently available without a Supporter purchase. Optional monthly and one-time Supporter purchases unlock private Insights where available, at the localized price the store shows before confirmation. Availability varies by installed version, platform, account, and staged store rollout."}}, {"@type": "Question", "name": "Does PhonePact block or lock apps?", "acceptedAnswer": {"@type": "Answer", "text": "No. PhonePact has no blocking, no lockouts, no app limits and no override code, because there is nothing to override. It measures time, tells you privately, and can send your circle narrow duration-threshold check-ins without automatically including app or site identities; details you write in a shared note are visible to its readers."}}, {"@type": "Question", "name": "Is PhonePact a parental control app?", "acceptedAnswer": {"@type": "Answer", "text": "No. PhonePact is installed by the person whose screen time it measures, on their own phone. There is no parent dashboard, no remote control of another device, and no access to another person's app-level measurement. Members can read details you choose to write in shared text. PhonePact is intended for people 13 and older (14 and older in South Korea and Spain)."}}, {"@type": "Question", "name": "What does my circle actually see?", "acceptedAnswer": {"@type": "Answer", "text": "The only usage measurement in a shared check-in is the duration. It is attributed to a member and short phone label, carries an event time, and may include a short note the member deliberately adds. The measurement payload contains no app or site identities, typed content, location, or comparisons. Members can read app or other details you deliberately type in a shared note or message. On iPhone, Apple selection details stay on the phone; on Android, package-level Usage Access details stay on the phone and are not sent."}}, {"@type": "Question", "name": "Is PhonePact available yet?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. PhonePact is available on the App Store and Google Play. Feature availability varies by installed version, platform, account, and staged store rollout."}}]}</script>
 </head>
 <body>
 <div class="wrap wide">
@@ -177,7 +169,7 @@
   </section>
 
   <div style="max-width:640px">
-        <p><strong>Platform:</strong> PhonePact is available on iPhone and Android. There is no web app.</p>
+        <p><strong>Platform:</strong> PhonePact measures screen time on iPhone and Android. You can also <a href="/pacts/">write and sign a pact on the web</a>. The website does not measure screen time.</p>
     <p><strong>Price:</strong> The core experience is currently available without a Supporter purchase. Optional monthly and one-time Supporter purchases unlock private Insights where available.</p>
     <p><strong>Deeper Insights:</strong> Monthly and one-time Supporter purchases unlock daily, weekly, monthly, time-of-day, app-level, trend, comparison, research-context, and pact-journal views where available. Availability can vary by installed version, platform, account, and staged store rollout. Measurements and available history differ between iPhone and Android. Detailed data stays on the phone, is not sent to RevenueCat, and is never shown to a circle. See <a href="privacy#supporter-insights">Supporter Insights and privacy</a>.</p>
     <p><strong>Age:</strong> PhonePact is intended for people 13 and older. On a family-managed device, Apple may require a parent or guardian to authorize Screen Time access.</p>
@@ -189,7 +181,7 @@
     <h2>Questions people ask</h2>
     <details open><summary>What is PhonePact?</summary><p>PhonePact is a mobile app that helps you reduce your own screen time. You choose a daily pact point for each phone, and trusted circles can receive duration-only shared check-ins attributed to that phone when the app syncs that point and later 30-minute crossings through 23h 30m of measured use. At the smallest 30-minute pact, that is as many as 47 potential shared check-ins in a day. The private Moment/Talk First prompt is separately limited to the pact point and six later crossings. It never blocks or locks an app.</p></details>
     <details><summary>Who makes PhonePact?</summary><p>PhonePact is made by PhonePact LLC, an independent US company founded in 2026 by Hank Yang, who holds a Master of Theological Studies from Harvard Divinity School and previously built internet businesses reaching millions of people.</p></details>
-          <details><summary>What platform does PhonePact run on?</summary><p>PhonePact is available on iPhone and Android. There is no web app.</p></details>
+          <details><summary>What platform does PhonePact run on?</summary><p>PhonePact measures screen time on iPhone and Android. You can also <a href="/pacts/">write and sign a pact on the web</a>. The website does not measure screen time.</p></details>
     <details><summary>How much does PhonePact cost?</summary><p>The core experience is currently available without a Supporter purchase. Optional monthly and one-time Supporter purchases unlock private Insights where available, at the localized price the store shows before confirmation. Availability varies by installed version, platform, account, and staged store rollout.</p></details>
     <details><summary>Does PhonePact block or lock apps?</summary><p>No. PhonePact has no blocking, no lockouts, no app limits and no override code, because there is nothing to override. It measures time, tells you privately, and can send your circle narrow duration-threshold check-ins without automatically including app or site identities; details you write in a shared note are visible to its readers.</p></details>
     <details><summary>Is PhonePact a parental control app?</summary><p>No. PhonePact is installed by the person whose screen time it measures, on their own phone. There is no parent dashboard, no remote control of another device, and no access to another person's app-level measurement. Members can read details you choose to write in shared text. PhonePact is intended for people 13 and older (14 and older in South Korea and Spain).</p></details>

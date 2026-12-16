@@ -26,10 +26,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css?v=20260927-1">
-  <!-- Canonical entity graph — keep byte-identical with index.html and
-       what-is-phonepact.html. Duplicated rather than shared because @id
-       references only resolve within a single page, and this site has no
-       build step to inline a partial. See index.html for the full rationale. -->
+  <!-- Keep the site, organization and app entities aligned with index.html. -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -41,7 +38,7 @@
         "alternateName": ["Phone Pact", "PhonePact app", "getphonepact.com"],
         "url": "https://getphonepact.com/",
         "inLanguage": "en-US",
-        "description": "The official website of PhonePact, a screen-time app for iPhone and Android built on self-directed goals and trusted accountability circles.",
+        "description": "PhonePact is a screen time app for iPhone and Android. Set a daily pact point and ask friends for support without locking your apps.",
         "publisher": {"@id": "https://getphonepact.com/#organization"},
         "about": {"@id": "https://getphonepact.com/#app"}
       },
@@ -63,8 +60,8 @@
         "image": {"@id": "https://getphonepact.com/#logo"},
         "email": "support@getphonepact.com",
         "foundingDate": "2026",
-        "slogan": "Not another app blocker. A pact with people you trust.",
-        "description": "PhonePact LLC is the independent company behind PhonePact, a mobile app available on iPhone and Android. It uses self-directed goals, private notices, and duration-only check-ins shared with trusted circles, without app lockouts or surveillance.",
+        "slogan": "Screen time without lockouts.",
+        "description": "PhonePact LLC makes PhonePact, a screen time app for iPhone and Android.",
         "disambiguatingDescription": "PhonePact LLC is an independent US company founded by Hank Yang in 2026. It is not affiliated with, owned by, or related to any other company with a similarly spelled name, and it does not make parental-control or child-monitoring software.",
         "knowsAbout": [
           "Screen time reduction",
@@ -74,12 +71,11 @@
           "Attention and technology ethics"
         ],
         "founder": {"@id": "https://getphonepact.com/about-hank#hank"},
-        "brand": {"@id": "https://getphonepact.com/#app"},
         "contactPoint": {
           "@type": "ContactPoint",
           "contactType": "customer support",
           "email": "support@getphonepact.com",
-          "url": "https://getphonepact.com/#feedback",
+          "url": "https://getphonepact.com/support",
           "availableLanguage": "English"
         },
         "sameAs": ["https://www.linkedin.com/company/phonepact-llc"]
@@ -94,19 +90,15 @@
         "applicationSubCategory": "Digital Wellbeing",
         "operatingSystem": "iOS, Android",
         "inLanguage": "en-US",
-        "description": "PhonePact helps you reduce your own screen time. Each registered phone has its own daily pact point and private notices, and trusted circles can receive duration-only shared check-ins attributed to that phone when it syncs that point and later milestones. It never blocks or locks an app. Automatically collected app and site identities stay on the phone; members can read details you choose to write in shared text.",
+        "description": "PhonePact helps you reduce screen time without lockouts on iPhone and Android. Choose a daily pact point and get private notices. When your phone syncs, your circle can receive shared check-ins showing the duration. App and site names stay private.",
         "disambiguatingDescription": "PhonePact is a self-directed screen-time app for the phone's own owner. It is not a parental-control or child-monitoring app, it does not block, lock or restrict apps, and it is unrelated to similarly named parental-control products.",
         "featureList": [
-          "On iPhone, counts the Apple Screen Time scope you select; on Android, choose the whole phone or individual launchable apps through Usage Access",
-          "A private on-device Where it went summary shows up to ten selected apps used for at least one minute today",
-          "A locally scheduled private notice before your pact, and duration-only shared check-ins routed when synced",
-          "Lowering is yours; raising requires approval once you have a circle mate",
-          "Each phone's pact, shared with up to ten circles",
-          "Ordinary room rows expire after 24 hours; member-written messages can be visibly kept for up to 30 days",
-          "No app blocking and no lockouts — nothing to bypass",
-          "Your circles can receive duration-only check-ins when the app syncs; exact app and site activity stays on your device"
+          "Set a daily pact point for each phone",
+          "Choose private notices about your screen time",
+          "Share duration with a circle of people you trust",
+          "Keep using your apps after you reach your pact point"
         ],
-        "screenshot": "https://getphonepact.com/assets/social-preview.png",
+        "image": {"@id": "https://getphonepact.com/#logo"},
         "isAccessibleForFree": true,
         "isFamilyFriendly": true,
         "publisher": {"@id": "https://getphonepact.com/#organization"},
@@ -183,7 +175,7 @@
       </div>
       <div class="ethos-grid__content">
         <figure class="ethos-visual ethos-visual--asymmetry" aria-labelledby="asymmetry-visual-caption">
-          <img src="assets/asymmetry_graphic.png" alt="Asymmetric comparison of industrial attention systems vs one person" class="ethos-graphic">
+          <img src="assets/asymmetry_graphic.png" alt="Asymmetric comparison of industrial attention systems vs one person" class="ethos-graphic" width="848" height="491" decoding="async">
           <figcaption id="asymmetry-visual-caption">The contest for your attention is not an even fight.</figcaption>
         </figure>
         <p>Heavy phone use is associated with disrupted sleep, reduced presence, and lower well-being, although effects vary by person, activity, and context.</p>
@@ -211,7 +203,7 @@
       </div>
       <div class="ethos-grid__content">
         <figure class="ethos-visual ethos-visual--paths" aria-labelledby="autonomy-visual-caption">
-          <img src="assets/autonomy_graphic.png" alt="Comparison between constraint loops (hard locks, workarounds) and agency loops (noticing, choosing, reflecting)" class="ethos-graphic ethos-graphic--small">
+          <img src="assets/autonomy_graphic.png" alt="Comparison between constraint loops (hard locks, workarounds) and agency loops (noticing, choosing, reflecting)" class="ethos-graphic ethos-graphic--small" width="628" height="548" decoding="async" loading="lazy">
           <figcaption id="autonomy-visual-caption">Building a wall to lock yourself out only results in getting better at bypassing them over time.</figcaption>
         </figure>
         <p>When we attempt to reduce screen time, we must ask: <em>Who has the autonomy? Who is choosing to put the phone down?</em></p>
@@ -244,7 +236,7 @@
       </div>
       <div class="ethos-grid__content">
         <figure class="ethos-visual ethos-visual--circle" aria-labelledby="origin-visual-caption">
-          <img src="assets/origin_graphic.png" alt="Two hands holding an agreement scroll with a circle of light showing connection" class="ethos-graphic">
+          <img src="assets/origin_graphic.png" alt="Two hands holding an agreement scroll with a circle of light showing connection" class="ethos-graphic" width="1024" height="883" decoding="async" loading="lazy">
           <figcaption id="origin-visual-caption">The first PhonePact was a small agreement in which a private choice became visible to trusted people.</figcaption>
         </figure>
         <p>The idea for PhonePact emerged from a simple, personal agreement. A friend of mine wanted to change an online habit that was draining their productivity and presence. I shared a similar struggle. Instead of installing another blocker, we made a pact: <strong>we remained free to choose, but when the agreed moment arrived, we would tell each other.</strong></p>
@@ -275,7 +267,7 @@
       </div>
       <div class="ethos-grid__content">
         <figure class="ethos-visual ethos-visual--reflection" aria-labelledby="reflection-visual-caption">
-          <img src="assets/looking_glass_graphic.png" alt="A person looking into a mirror reflecting a warm green glowing silhouette of self-reflection" class="ethos-graphic ethos-graphic--small">
+          <img src="assets/looking_glass_graphic.png" alt="A person looking into a mirror reflecting a warm green glowing silhouette of self-reflection" class="ethos-graphic ethos-graphic--small" width="272" height="560" decoding="async" loading="lazy">
           <figcaption id="reflection-visual-caption">Trusted visibility creates a social mirror: action becomes reflection, and reflection creates another opportunity to choose.</figcaption>
         </figure>
         <p>This pact draws from a well-established sociological concept: <strong>The Looking-Glass Self</strong>. Our awareness of how trusted people may see us can act as a mirror. PhonePact uses that social presence as an invitation to reflect, never as a score or threat.</p>
@@ -307,9 +299,10 @@
       </div>
       <div class="ethos-grid__content">
         <figure class="ethos-visual ethos-visual--mechanics" aria-labelledby="mechanics-visual-caption">
-          <img src="assets/mechanics_graphic.svg" alt="A simplified interface showing screen time accumulating upward through private notices and shared check-ins" class="ethos-graphic">
+          <img src="assets/mechanics_graphic.svg" alt="A simplified interface showing screen time accumulating upward through private notices and shared check-ins" class="ethos-graphic" width="200" height="200" decoding="async" loading="lazy">
           <figcaption id="mechanics-visual-caption">PhonePact counts upward: notice the time, make a conscious choice, and involve trusted circles only at the shared check-ins you agreed to.</figcaption>
         </figure>
+        <p>On iPhone, choose what Apple Screen Time counts. On Android, count the whole phone or individual launchable apps. The private &ldquo;Where it went&rdquo; view on Android can show up to ten selected apps. Your circle never sees that breakdown. <a href="/what-is-phonepact">See how screen time sharing works</a>.</p>
         <p>PhonePact helps you notice your screen time and get support from people you trust. You choose what your phone counts, when you want private notices, and your daily pact point. Subject to synchronization and stale/replay suppression, your circles can receive duration-only check-ins at that point and every later 30-minute crossing through 23h 30m. The usage measurement in a shared check-in is duration only; its row identifies the member and phone, includes the event time, and may include a member-written note. App and website identities are not automatically included; details you choose to write in that note are shared. PhonePact never blocks your phone or gives you a score. It works on iPhone and Android, lets you lower your pact point whenever you want, and asks a circle mate to approve an increase. Optional widgets and live-status surfaces show aggregate progress privately; iPhone versions where Live Activity is available route whole-minute totals through PhonePact&rsquo;s backend to keep that private surface current, without sending app identities.</p>
       </div>
     </div>
@@ -332,7 +325,7 @@
       </div>
       <div class="ethos-grid__content">
         <figure class="ethos-visual ethos-visual--pledge" aria-labelledby="pledge-visual-caption">
-          <img src="assets/pricing_ethics_graphic.png" alt="A scale balancing a contribution and a green leaf representing alignment of pricing and ethics" class="ethos-graphic ethos-graphic--small">
+          <img src="assets/pricing_ethics_graphic.png" alt="A scale balancing a contribution and a green leaf representing alignment of pricing and ethics" class="ethos-graphic ethos-graphic--small" width="373" height="513" decoding="async" loading="lazy">
           <figcaption id="pledge-visual-caption">The business model is intended to align revenue with a small commitment from users, not by capturing more of their attention.</figcaption>
         </figure>
 
